@@ -39,7 +39,6 @@ import android.provider.AlarmClock;
 import android.provider.CalendarContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
-import android.speech.tts.TextToSpeech;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -87,9 +86,9 @@ public final class NativeHubActivity extends Activity {
     public static native void nativePixels(int[] pixels,int width,int height,float t);
 
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private TextToSpeech tts;
+    private AionVoiceOutput voiceOutput;
     private AionSpeechEngine localSpeechEngine;
-    private boolean voiceReady=false,torch=false;
+    private boolean torch=false;
     private String torchId=null;
     private View home;
     private String currentModule=null;
@@ -102,18 +101,12 @@ public final class NativeHubActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        tts=new TextToSpeech(this,status->{
-            if(status!=TextToSpeech.SUCCESS || tts==null)return;
-            for(Locale locale:new Locale[]{new Locale("es","PY"),new Locale("es","MX"),new Locale("es","ES")}){
-                if(tts.isLanguageAvailable(locale)>=TextToSpeech.LANG_AVAILABLE &&
-                   tts.setLanguage(locale)>=TextToSpeech.LANG_AVAILABLE){voiceReady=true;break;}
-            }
-        });
+        voiceOutput=new AionVoiceOutput(this);
         showHome();
     }
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        if(tts!=null){tts.stop();tts.shutdown();}
+        if(voiceOutput!=null){voiceOutput.release();voiceOutput=null;}
         if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
         inferenceQueue.execute(()->{
             if(qwenLoaded) {
@@ -194,7 +187,7 @@ public final class NativeHubActivity extends Activity {
         button(box,"DETENER ESCUCHA CONTINUA",this::stopWakeListening);
         button(box,"PROBAR VOZ SINTETIZADA",()->say("Soy AION. El núcleo nativo está preparado."));
         button(box,"ABRIR CHAT QWEN / GEMINI / OPENAI",this::nativeChatModule);
-        button(box,"CONFIGURAR VOZ DE RESPUESTA",()->startIntent(new Intent("com.android.settings.TTS_SETTINGS")));
+
     }
 
     private void releaseQwenForVoice(final Runnable action){
@@ -257,8 +250,12 @@ public final class NativeHubActivity extends Activity {
         toast("Escucha continua detenida.");
     }
     private void say(String phrase){
-        if(!voiceReady){toast("Instalá una voz española desde los ajustes de Android.");return;}
-        tts.speak(phrase,TextToSpeech.QUEUE_FLUSH,null,"nexus-native");
+        if(voiceOutput==null){toast("AION VOICE no está disponible.");return;}
+        voiceOutput.speak(phrase,new AionVoiceOutput.Listener(){
+            @Override public void onStarted(){}
+            @Override public void onFinished(){}
+            @Override public void onError(String detail){runOnUiThread(()->toast("AION VOICE: "+detail));}
+        });
     }
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
@@ -435,7 +432,7 @@ public final class NativeHubActivity extends Activity {
             "Almacenamiento libre: "+storage.getUsableSpace()/1048576L+" MB",
             "Encendido hace: "+SystemClock.elapsedRealtime()/3600000L+" horas",
             "Motor gráfico C: "+(C_RENDERER?"C / JNI activo":"Modo de respaldo Java"),
-            "Voz Android: "+(voiceReady?"Lista":"No disponible o iniciándose")
+            "AION VOICE: "+"síntesis local bajo demanda"
         };
         for(String row:info)box.addView(text(row,14,WHITE));
         button(box,"COMPROBAR GEMINI / OPENAI",()->{
@@ -628,7 +625,7 @@ public final class NativeHubActivity extends Activity {
     private void settingsModule(){
         LinearLayout box=module("AJUSTES");
         button(box,"PROBAR SÍNTESIS DE VOZ",()->say("Sistema de voz AION. Operativo."));
-        button(box,"AJUSTES DE VOZ",()->startIntent(new Intent("com.android.settings.TTS_SETTINGS")));
+
         button(box,"AJUSTES DE PANTALLA",()->openAction("display"));
         button(box,"AJUSTES DE ACCESIBILIDAD",()->openAction("accessibility"));
         button(box,"AJUSTES GENERALES",()->openAction("settings"));
