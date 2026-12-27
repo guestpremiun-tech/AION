@@ -319,12 +319,20 @@ public class WakeService extends Service implements RecognitionListener {
         String inlineCommand = "";
         if (phrases != null) for (String phrase : phrases) {
             String lower = phrase.toLowerCase(Locale.ROOT);
-            java.util.regex.Matcher wake = java.util.regex.Pattern.compile("(?i)\\\\b(?:aion|ayon|jarvis)\\\\b").matcher(lower);
-            if (wake.find()) {
-                detected = true;
-                inlineCommand = phrase.substring(wake.end()).trim();
-                break;
+            String[] wakeWords = {"aion", "ayon", "ayón", "jarvis"};
+            for (String wakeWord : wakeWords) {
+                int pos = lower.indexOf(wakeWord);
+                if (pos < 0) continue;
+                int end = pos + wakeWord.length();
+                boolean leftBoundary = pos == 0 || !Character.isLetterOrDigit(lower.charAt(pos - 1));
+                boolean rightBoundary = end == lower.length() || !Character.isLetterOrDigit(lower.charAt(end));
+                if (leftBoundary && rightBoundary) {
+                    detected = true;
+                    inlineCommand = phrase.substring(end).trim();
+                    break;
+                }
             }
+            if (detected) break;
         }
         if (detected) {
             long now = android.os.SystemClock.elapsedRealtime();
