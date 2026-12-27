@@ -188,7 +188,7 @@ public final class NativeHubActivity extends Activity {
     }
     private void voiceModule(){
         LinearLayout box=module("VOZ LOCAL AION");
-        box.addView(text("Reconocimiento español local con sherpa-onnx y Moonshine. No utiliza SpeechRecognizer ni envía el audio a Google.",13,WHITE));
+        box.addView(text("Reconocimiento español local con sherpa-onnx y Moonshine. El audio se procesa en el dispositivo y no se envía a servicios externos.",13,WHITE));
         button(box,"DICTAR ORDEN (LOCAL)",this::listenLocalOnce);
         button(box,"ACTIVAR ESCUCHA CONTINUA «AION»",this::startWakeListening);
         button(box,"DETENER ESCUCHA CONTINUA",this::stopWakeListening);
