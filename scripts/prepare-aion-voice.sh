@@ -12,7 +12,7 @@ JVM_JAR_URL="https://jitpack.io/com/github/k2-fsa/sherpa-onnx/sherpa-onnx-jvm/$V
 ANDROID_LIBS_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/$VERSION/sherpa-onnx-$VERSION-android.tar.bz2"
 MODEL_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-base-es-quantized-2026-02-27.tar.bz2"
 
-for cmd in curl tar; do
+for cmd in curl tar find dirname; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Falta herramienta: $cmd" >&2; exit 1; }
 done
 mkdir -p "$BUILD" "$VOICE"
@@ -25,11 +25,14 @@ if [ ! -s "$SHERPA/classes.jar" ] || [ ! -s "$SHERPA/arm64-v8a/libsherpa-onnx-jn
   curl -fL --retry 3 "$ANDROID_LIBS_URL" -o "$TMP/sherpa-onnx-android.tar.bz2"
   tar -xjf "$TMP/sherpa-onnx-android.tar.bz2" -C "$TMP/native"
   test -s "$TMP/sherpa-onnx-jvm.jar"
-  test -s "$TMP/native/jniLibs/arm64-v8a/libsherpa-onnx-jni.so"
+  JNI_LIBRARY="$(find "$TMP/native" -type f -name libsherpa-onnx-jni.so -print -quit)"
+  test -n "$JNI_LIBRARY" || { echo "El paquete Android no contiene libsherpa-onnx-jni.so." >&2; exit 1; }
+  NATIVE_LIB_DIR="$(dirname "$JNI_LIBRARY")"
+  test -s "$NATIVE_LIB_DIR/libonnxruntime.so" || { echo "Falta libonnxruntime.so junto al JNI." >&2; exit 1; }
   rm -rf "$SHERPA"
   mkdir -p "$SHERPA/arm64-v8a"
   cp "$TMP/sherpa-onnx-jvm.jar" "$SHERPA/classes.jar"
-  cp "$TMP/native/jniLibs/arm64-v8a/"*.so "$SHERPA/arm64-v8a/"
+  cp "$NATIVE_LIB_DIR/"*.so "$SHERPA/arm64-v8a/"
 fi
 
 if [ ! -s "$VOICE/encoder_model.ort" ] || [ ! -s "$VOICE/decoder_model_merged.ort" ] || [ ! -s "$VOICE/tokens.txt" ]; then
@@ -47,7 +50,7 @@ if [ ! -s "$VOICE/encoder_model.ort" ] || [ ! -s "$VOICE/decoder_model_merged.or
 fi
 
 echo "[VOZ 3/3] Verificando arquitectura y modelo..."
-for lib in libonnxruntime.so libsherpa-onnx-c-api.so libsherpa-onnx-cxx-api.so libsherpa-onnx-jni.so; do
+for lib in libonnxruntime.so libsherpa-onnx-jni.so; do
   test -s "$SHERPA/arm64-v8a/$lib" || { echo "Falta biblioteca ARM64: $lib" >&2; exit 1; }
 done
 for f in encoder_model.ort decoder_model_merged.ort tokens.txt; do
