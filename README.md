@@ -135,3 +135,30 @@ Edita `android/assets/index.html` para la interfaz, `android/src/com/jarvis/nexu
 No publiques `.env`, tokens, contraseñas, claves privadas, keystores ni modelos sin verificar sus licencias. **Este repositorio todavía no incluye una licencia de código abierto explícita**: antes de anunciarlo como open source hay que elegir y agregar un archivo `LICENSE` y revisar las licencias de las dependencias.
 
 Contribuciones y mejoras son bienvenidas cuando el proyecto esté listo para colaboración.
+
+## AION 4.1 — núcleo Android nativo
+
+La rama aion/native-core-voice parte del núcleo nativo C/Android (no de la pantalla WebView antigua) y conserva el identificador de paquete com.jarvis.nexus para permitir actualizaciones de la instalación existente.
+
+- **Núcleo:** NativeHubActivity + renderizador C/JNI libjarvis_visual.so, con marca AION y centro luminoso/anillos orbitales.
+- **Voz local:** sherpa-onnx 2.0.4 + Moonshine Base español cuantizado. AionSpeechEngine captura PCM a 16 kHz y procesa audio localmente; no llama a Android SpeechRecognizer.
+- **Activación:** transcribe frases y solo acepta «AION»/«AYON» como primer término antes de la orden. Es un detector por transcripción ASR y coincidencia exacta, no un modelo KWS dedicado entrenado para la palabra. La fiabilidad real requiere pruebas en el teléfono.
+- **Chat:** Qwen JNI primero; si falla, AionCloudClient consulta el servidor Termux en 127.0.0.1:8000, que intenta Gemini y luego OpenAI usando las claves locales de .env. El servidor debe estar iniciado.
+- **Aplicaciones:** accesos directos para Gmail, Drive, Calendar, Maps y Fotos; el listado nativo también muestra las aplicaciones instaladas. Son lanzadores Android, no autorización OAuth ni acceso directo al contenido de las cuentas.
+- **Arquitectura:** build-jarvis.sh genera build/AION-ARM64.apk e incluye exclusivamente bibliotecas arm64-v8a, el modelo de voz y las dependencias nativas.
+
+### Preparación y compilación
+
+```bash
+cd ~/JARVIS
+bash scripts/build-native-c64.sh
+```
+
+El flujo prepara sherpa-onnx y el modelo español si faltan. La compilación también requiere las bibliotecas ARM64 JNI existentes de llama.cpp, Qwen GGUF, SDK Android, R8 y keystore local. Después de compilar:
+
+```bash
+mkdir -p ~/storage/downloads
+cp build/AION-ARM64.apk ~/storage/downloads/
+```
+
+**Validación pendiente:** el código y el flujo de empaquetado están preparados, pero esta rama aún no se ha compilado ni ejecutado en el teléfono. No se declara APK terminada hasta comprobar compilación, instalación/actualización, micrófono, activación AION, RAM/batería, Qwen offline, respaldo Gemini/OpenAI y acciones Android.
