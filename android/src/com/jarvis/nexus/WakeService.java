@@ -21,6 +21,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Bundle;
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class WakeService extends Service {
     public static final String STOP = "com.jarvis.nexus.STOP_WAKE";
