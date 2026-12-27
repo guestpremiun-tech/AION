@@ -496,6 +496,30 @@ public final class NativeHubActivity extends Activity {
         button(box,"DICTAR COMANDO",this::voiceModule);
         if(!ggufValid(storedModel()))box.addView(text("No hay un modelo importado. Si tu APK no lo incluye, importá un GGUF.",12,CYAN));
     }
+    private JSONArray cloudHistory(){
+        ArrayList<JSONObject> turns=new ArrayList<>();
+        String[] blocks=nativeTranscript.toString().split("\\n\\n");
+        for(String block:blocks){
+            try{
+                if(block.startsWith("TÚ: ")){
+                    JSONObject item=new JSONObject();
+                    item.put("role","user");item.put("content",block.substring(4).trim());
+                    turns.add(item);
+                }else if(block.startsWith("AION: ") && !block.startsWith("AION: procesando")){
+                    JSONObject item=new JSONObject();
+                    item.put("role","assistant");item.put("content",block.substring(6).trim());
+                    turns.add(item);
+                }
+            }catch(Exception ignored){}
+        }
+        if(!turns.isEmpty() && "user".equals(turns.get(turns.size()-1).optString("role")))
+            turns.remove(turns.size()-1);
+        JSONArray result=new JSONArray();
+        int start=Math.max(0,turns.size()-20);
+        for(int i=start;i<turns.size();i++)result.put(turns.get(i));
+        return result;
+    }
+
     private void sendNativeChat(ScrollView scroller) {
         if(chatInput==null)return;
         String prompt=chatInput.getText().toString().trim();
@@ -518,7 +542,7 @@ public final class NativeHubActivity extends Activity {
                 if(response==null||response.trim().isEmpty())throw new IllegalStateException("Qwen devolvió una respuesta vacía.");
             }catch(Throwable localError){
                 try{
-                    JSONObject cloud=AionCloudClient.ask(prompt,new JSONArray());
+                    JSONObject cloud=AionCloudClient.ask(prompt,cloudHistory());
                     if(!cloud.optBoolean("ok"))throw new IllegalStateException(cloud.optString("answer","Sin proveedor cloud."));
                     response=cloud.optString("answer","Respuesta vacía.")+
                         "\n\n[Respaldo: "+cloud.optString("provider","Gemini/OpenAI")+
