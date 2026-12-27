@@ -1639,90 +1639,14 @@ function toggleContinuousMode() {
 }
 
 function startContinuousListening() {
-    if (
-        !continuousMode ||
-        busy ||
-        isSpeaking ||
-        recognitionActive
-    ) {
-        return;
-    }
-
-    const SpeechRecognition =
-        window.SpeechRecognition ||
-        window.webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-        message.textContent =
-            "Tu navegador no admite reconocimiento de voz.";
-
-        continuousMode = false;
-
-        const button =
-            document.getElementById("continuousButton");
-
+    continuousMode = false;
+    recognitionActive = false;
+    message.textContent = "La escucha local AION está disponible en la aplicación Android. La interfaz web no activa reconocimiento externo.";
+    const button = document.getElementById("continuousButton");
+    if (button) {
         button.textContent = "MODO CONTINUO: OFF";
         button.classList.remove("active");
-
-        return;
-    }
-
-    const recognition = new SpeechRecognition();
-
-    continuousRecognition = recognition;
-
-    recognition.lang = "es-PY";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = function() {
-        recognitionActive = true;
-
-        document.getElementById("mic").textContent =
-            "ESCUCHANDO...";
-
-        message.textContent =
-            "AION está escuchando...";
-    };
-
-    recognition.onresult = function(event) {
-        const transcript =
-            event.results[0][0].transcript.trim();
-
-        if (transcript && continuousMode) {
-            input.value = transcript;
-            sendMessage();
-        }
-    };
-
-    recognition.onerror = function(event) {
-        recognitionActive = false;
-
-        message.textContent =
-            "Micrófono: " + event.error;
-    };
-
-    recognition.onend = function() {
-        recognitionActive = false;
-
-        document.getElementById("mic").textContent =
-            "MICRÓFONO";
-
-        if (
-            continuousMode &&
-            !busy &&
-            !isSpeaking
-        ) {
-            scheduleListening();
-        }
-    };
-
-    try {
-        recognition.start();
-    } catch (error) {
-        recognitionActive = false;
-        scheduleListening();
+        button.setAttribute("aria-pressed","false");
     }
 }
 
