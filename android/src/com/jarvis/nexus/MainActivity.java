@@ -448,12 +448,12 @@ public class MainActivity extends Activity {
                             intent = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM);
                             intent.putExtra(android.provider.AlarmClock.EXTRA_HOUR, first);
                             intent.putExtra(android.provider.AlarmClock.EXTRA_MINUTES, second);
-                            intent.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "JARVIS NEXUS");
+                            intent.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "AION");
                         } else if ("timer".equals(action)) {
                             if (first < 1 || first > 86400) throw new IllegalArgumentException();
                             intent = new Intent(android.provider.AlarmClock.ACTION_SET_TIMER);
                             intent.putExtra(android.provider.AlarmClock.EXTRA_LENGTH, first);
-                            intent.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "JARVIS NEXUS");
+                            intent.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "AION");
                         } else if ("alarms".equals(action)) {
                             intent = new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS);
                         } else if ("calendar".equals(action)) {
