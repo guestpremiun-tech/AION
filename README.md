@@ -142,6 +142,7 @@ La rama aion/native-core-voice parte del núcleo nativo C/Android (no de la pant
 
 - **Núcleo:** NativeHubActivity + renderizador C/JNI libjarvis_visual.so, con marca AION y centro luminoso/anillos orbitales.
 - **Voz local:** sherpa-onnx 2.0.4 + Moonshine Base español cuantizado. AionSpeechEngine captura PCM a 16 kHz y procesa audio localmente; no llama a Android SpeechRecognizer.
+- **Síntesis local:** `AionVoiceOutput` genera audio sin conexión mediante VITS y reproduce el WAV localmente. La APK no invoca `android.speech.tts.TextToSpeech`; usa el runtime sherpa-onnx y una voz Piper española `es_AR-daniela-high`. La integración y el adaptador se mantienen en este repositorio, pero el runtime y el modelo de voz son componentes externos con sus propias licencias: no se presentan como tecnología entrenada desde cero por el proyecto.
 - **Activación:** transcribe frases y solo acepta «AION»/«AYON» como primer término antes de la orden. Es un detector por transcripción ASR y coincidencia exacta, no un modelo KWS dedicado entrenado para la palabra. La fiabilidad real requiere pruebas en el teléfono.
 - **Chat:** Qwen JNI primero; si falla, AionCloudClient consulta el servidor Termux en 127.0.0.1:8000, que intenta Gemini y luego OpenAI usando las claves locales de .env. El servidor debe estar iniciado.
 - **Aplicaciones:** accesos directos para Gmail, Drive, Calendar, Maps y Fotos; el listado nativo también muestra las aplicaciones instaladas. Son lanzadores Android, no autorización OAuth ni acceso directo al contenido de las cuentas.
@@ -154,11 +155,11 @@ cd ~/JARVIS
 bash scripts/build-native-c64.sh
 ```
 
-El flujo prepara sherpa-onnx y el modelo español si faltan. La compilación también requiere las bibliotecas ARM64 JNI existentes de llama.cpp, Qwen GGUF, SDK Android, R8 y keystore local. Después de compilar:
+El flujo prepara sherpa-onnx, Moonshine ASR y el modelo de síntesis AION VOICE si faltan. La compilación también requiere las bibliotecas ARM64 JNI existentes de llama.cpp, Qwen GGUF, SDK Android, R8 y keystore local. Después de compilar:
 
 ```bash
 mkdir -p ~/storage/downloads
 cp build/AION-ARM64.apk ~/storage/downloads/
 ```
 
-**Validación pendiente:** el código y el flujo de empaquetado están preparados, pero esta rama aún no se ha compilado ni ejecutado en el teléfono. No se declara APK terminada hasta comprobar compilación, instalación/actualización, micrófono, activación AION, RAM/batería, Qwen offline, respaldo Gemini/OpenAI y acciones Android.
+**Validación pendiente:** el código y el flujo de empaquetado están preparados, pero esta rama aún no se ha compilado ni ejecutado en el teléfono. No se declara APK terminada hasta comprobar compilación, instalación/actualización, micrófono, activación AION, síntesis local AION VOICE, RAM/batería, Qwen offline, respaldo Gemini/OpenAI y acciones Android.
