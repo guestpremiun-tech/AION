@@ -556,7 +556,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     currentUtteranceId = null;
-                    if (voiceOutput != null) voiceOutput.release();
+                    if (voiceOutput != null) voiceOutput.stop();
                 }
             });
         }
