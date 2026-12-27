@@ -2221,34 +2221,9 @@ function startContinuousListening() {
     } else startWebRecognition(true);
 }
 function startWebRecognition(continuous) {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-        message.textContent = "Reconocimiento de voz no disponible.";
-        return;
-    }
-    const recognition = new SpeechRecognition();
-    if (continuous) continuousRecognition = recognition;
-    recognition.lang = "es-PY";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognitionActive = true;
-    recognition.onresult = function(event) {
-        input.value = event.results[0][0].transcript;
-        sendMessage();
-    };
-    recognition.onerror = function(event) {
-        message.textContent = "Error de reconocimiento: " + event.error;
-    };
-    recognition.onend = function() {
-        recognitionActive = false;
-        document.getElementById("mic").textContent = "MICRÓFONO";
-        if (continuousMode) scheduleListening();
-    };
-    document.getElementById("mic").textContent = "ESCUCHANDO...";
-    try { recognition.start(); } catch (error) {
-        recognitionActive = false;
-        message.textContent = "No se pudo iniciar el micrófono.";
-    }
+    if (continuous) continuousMode = false;
+    recognitionActive = false;
+    message.textContent = "Reconocimiento web externo desactivado. Usa el motor sherpa-onnx local de AION.";
 }
 function scheduleListening() {
     if (!continuousMode || restartPending) return;
