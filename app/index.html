@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050b16">
-<title>JARVIS NEXUS</title>
+<title>AION</title>
 
 <style>
 :root {
@@ -322,7 +322,7 @@ footer {
     }
 }
 /* ═══════════════════════════════════════════════════════════════════
-   NEXUS COMMAND SYSTEM / PRO
+   AION COMMAND SYSTEM / PRO
    Sobriedad industrial, grafito satinado, titanio y acento cyan.
    No fuentes remotas, no dependencias adicionales, sin blur pesado.
    ═══════════════════════════════════════════════════════════════════ */
@@ -932,7 +932,7 @@ footer {
     <div class="brand">
         <span class="brand-symbol" aria-hidden="true">N</span>
         <div class="brand-stack">
-            <div class="logo">JARVIS <strong>NEXUS</strong></div>
+            <div class="logo">AION <strong>AION</strong></div>
             <span class="brand-subtitle">SISTEMA DE CONTROL / WEB</span>
         </div>
     </div>
@@ -950,9 +950,9 @@ footer {
 <main class="workspace">
     <section class="hero" aria-label="Resumen del centro de mando">
         <div class="hero-content">
-            <p class="hero-kicker"><span class="mini-led" aria-hidden="true"></span> NEXUS / WEB COMPANION <span>01</span></p>
+            <p class="hero-kicker"><span class="mini-led" aria-hidden="true"></span> AION / WEB COMPANION <span>01</span></p>
             <h1>CONTROL <em>INTEGRAL</em></h1>
-            <p class="hero-description">Conversa con JARVIS y revisa el estado de los modelos desde el servidor local de Termux.</p>
+            <p class="hero-description">Conversa con AION y revisa el estado de los modelos desde el servidor local de Termux.</p>
             <div class="hero-clock">
                 <div class="clock" id="clock">00:00:00</div>
                 <div class="date" id="date">Cargando...</div>
@@ -961,7 +961,7 @@ footer {
         </div>
         <div class="hero-core">
             <div class="hud-topline"><span>NÚCLEO CENTRAL</span><span>NX / 01</span></div>
-            <div class="reactor-wrap"><div class="reactor" id="reactor"><span>NEXUS</span></div></div>
+            <div class="reactor-wrap"><div class="reactor" id="reactor"><span>AION</span></div></div>
             <div class="hud-core-caption">CONTROL WEB / LOCAL</div>
         </div>
     </section>
@@ -1023,13 +1023,13 @@ footer {
 
     <section class="panel assistant-panel" id="assistantPanel">
         <div class="assistant-head">
-            <div><div class="section-eyebrow">01 <span> / CONVERSACIÓN</span></div><h3>Asistente JARVIS</h3></div>
+            <div><div class="section-eyebrow">01 <span> / CONVERSACIÓN</span></div><h3>Asistente AION</h3></div>
             <span class="assistant-mode">CHAT / VOZ</span>
         </div>
 
         <div class="chat" id="chat" role="log" aria-label="Historial del asistente" aria-live="polite" aria-relevant="additions">
             <div class="msg jarvis">
-                JARVIS NEXUS iniciado.
+                AION iniciado.
                 Sistemas preparados. Esperando instrucciones.
             </div>
         </div>
@@ -1040,7 +1040,7 @@ footer {
                 type="text"
                 placeholder="Escribe un mensaje..."
                 autocomplete="off"
-                aria-label="Mensaje para JARVIS"
+                aria-label="Mensaje para AION"
             >
 
             <button
@@ -1055,7 +1055,7 @@ footer {
         <div class="controls">
 
             <button id="wakeButton" onclick="toggleWakeListening()">
-                ACTIVAR ESCUCHA JARVIS
+                ACTIVAR ESCUCHA AION
             </button>
 
             <button id="mic" onclick="startVoice()">
@@ -1088,7 +1088,7 @@ footer {
 </main>
 
 <footer>
-    JARVIS NEXUS / COMMAND SYSTEM // WEB COMPANION
+    AION / COMMAND SYSTEM // WEB COMPANION
 </footer>
 
 <script>
@@ -1204,7 +1204,7 @@ function speak(text) {
 
     utterance.onstart = function() {
         isSpeaking = true;
-        message.textContent = "JARVIS está hablando...";
+        message.textContent = "AION está hablando...";
     };
 
     utterance.onend = function() {
@@ -1249,7 +1249,7 @@ function testVoice() {
     }
 
     speak(
-        "Hola. Soy JARVIS NEXUS. Mi sistema de voz está funcionando."
+        "Hola. Soy AION. Mi sistema de voz está funcionando."
     );
 }
 
@@ -1480,7 +1480,7 @@ async function sendMessage() {
     setBusy(true);
 
     message.textContent =
-        "JARVIS está procesando tu solicitud...";
+        "AION está procesando tu solicitud...";
 
     try {
         const sessionToken = await getLocalSessionToken();
@@ -1551,7 +1551,7 @@ async function sendMessage() {
         );
 
         message.textContent =
-            "Comprueba que el servidor JARVIS esté encendido.";
+            "Comprueba que el servidor AION esté encendido.";
 
     } finally {
         setBusy(false);
@@ -1581,7 +1581,7 @@ function toggleWakeListening() {
         message.textContent = "Escucha detenida.";
     }
     document.getElementById("wakeButton").textContent = wakeListening
-        ? "DETENER ESCUCHA JARVIS" : "ACTIVAR ESCUCHA JARVIS";
+        ? "DETENER ESCUCHA AION" : "ACTIVAR ESCUCHA AION";
 }
 
 /* RECONOCIMIENTO MANUAL */
@@ -1745,7 +1745,7 @@ function startContinuousListening() {
             "ESCUCHANDO...";
 
         message.textContent =
-            "JARVIS está escuchando...";
+            "AION está escuchando...";
     };
 
     recognition.onresult = function(event) {
