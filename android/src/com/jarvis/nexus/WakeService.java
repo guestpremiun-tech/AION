@@ -19,38 +19,28 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.speech.RecognitionListener;
-import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.os.Bundle;
 import java.util.ArrayList;
 import java.util.Locale;
 
-public class WakeService extends Service implements RecognitionListener {
+public class WakeService extends Service {
     public static final String STOP = "com.jarvis.nexus.STOP_WAKE";
     private static final String CHANNEL = "jarvis_wake";
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private SpeechRecognizer recognizer;
+    private AionSpeechEngine voiceEngine;
     private TextToSpeech tts;
     private boolean running;
     private boolean speaking;
-    private boolean awaitingCommand;
     private String flashlightCameraId;
     private boolean flashlightOn;
     private Runnable speechFailsafe;
-    private int retryDelayMs = 2500;
-    private long lastWakeAt;
-    private static final long WAKE_DEBOUNCE_MS = 2200;
     private final Runnable commandTimeout = new Runnable() {
         @Override public void run() { awaitingCommand = false; }
     };
-    private final Runnable retry = new Runnable() {
-        @Override public void run() { listen(); }
-    };
-
     @Override public void onCreate() {
         super.onCreate();
+        voiceEngine = new AionSpeechEngine(this);
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
                 CHANNEL, "AION: escucha local", NotificationManager.IMPORTANCE_LOW);
@@ -109,70 +99,20 @@ public class WakeService extends Service implements RecognitionListener {
     }
 
     private void listen() {
-        if (!running || speaking) return;
-        handler.removeCallbacks(retry);
-        if (Build.VERSION.SDK_INT < 31) {
-            scheduleRetry(30000);
-            return;
-        }
-        try {
-            releaseRecognizer();
-            // No usar el reconocedor genérico: exige la API on-device de Android.
-            java.lang.reflect.Method availableMethod =
-                SpeechRecognizer.class.getMethod(
-                    "isOnDeviceRecognitionAvailable",
-                    android.content.Context.class);
-            Object available = availableMethod.invoke(null, this);
-            if (!Boolean.TRUE.equals(available)) {
-                scheduleRetry(30000);
-                return;
+        if (!running || voiceEngine == null) return;
+        voiceEngine.startWakeLoop(new AionSpeechEngine.Listener() {
+            @Override public void onReady() {}
+            @Override public void onResult(String text) {}
+            @Override public void onWake() { sayThenListen("Te escucho"); }
+            @Override public void onCommand(String text) { sayThenListen(handleCommand(text)); }
+            @Override public void onError(String detail) {
+                if (!running) return;
+                handler.postDelayed(new Runnable() {
+                    @Override public void run() { listen(); }
+                }, 5000L);
             }
-            java.lang.reflect.Method createMethod =
-                SpeechRecognizer.class.getMethod(
-                    "createOnDeviceSpeechRecognizer",
-                    android.content.Context.class);
-            recognizer = (SpeechRecognizer) createMethod.invoke(null, this);
-            recognizer.setRecognitionListener(this);
-            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-PY");
-            i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
-            i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
-            i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
-            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1400L);
-            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 900L);
-            recognizer.startListening(i);
-        } catch (Exception e) {
-            releaseRecognizer();
-            scheduleRetry(nextRetryDelay());
-        }
-    }
-
-    private void rearm() { rearmAfter(1800); }
-
-    private int nextRetryDelay() {
-        int delay = retryDelayMs;
-        retryDelayMs = Math.min(30000, retryDelayMs * 2);
-        return delay;
-    }
-
-    private void scheduleRetry(long delayMs) {
-        if (!running || speaking) return;
-        handler.removeCallbacks(retry);
-        handler.postDelayed(retry, Math.max(1200L, delayMs));
-    }
-
-    private void rearmAfter(long delayMs) {
-        if (running && !speaking) scheduleRetry(delayMs);
-    }
-
-    private void releaseRecognizer() {
-        if (recognizer != null) {
-            try { recognizer.cancel(); } catch (Exception ignored) {}
-            try { recognizer.destroy(); } catch (Exception ignored) {}
-            recognizer = null;
-        }
+            @Override public boolean isBusy() { return speaking; }
+        });
     }
 
     private String setFlashlight(boolean enabled) {
@@ -299,18 +239,11 @@ public class WakeService extends Service implements RecognitionListener {
 
     private void finishSpeech() {
         if (speechFailsafe != null) handler.removeCallbacks(speechFailsafe);
-        handler.postDelayed(new Runnable() {
-            @Override public void run() {
-                if (!running) return;
-                speaking = false;
-                rearmAfter(1400);
-            }
-        }, 1200L);
+        speaking = false;
     }
 
     private void sayThenListen(String answer) {
         speaking = true;
-        handler.removeCallbacks(retry);
         if (speechFailsafe != null) handler.removeCallbacks(speechFailsafe);
         speechFailsafe = new Runnable() {
             @Override public void run() {
@@ -324,72 +257,13 @@ public class WakeService extends Service implements RecognitionListener {
         }
     }
 
-    @Override public void onResults(Bundle results) {
-        ArrayList<String> phrases = results.getStringArrayList(
-            SpeechRecognizer.RESULTS_RECOGNITION);
-        if (awaitingCommand) {
-            awaitingCommand = false;
-            handler.removeCallbacks(commandTimeout);
-            if (phrases != null && !phrases.isEmpty()) {
-                sayThenListen(handleCommand(phrases.get(0)));
-            } else rearm();
-            return;
-        }
-        boolean detected = false;
-        String inlineCommand = "";
-        if (phrases != null) for (String phrase : phrases) {
-            String lower = phrase.toLowerCase(Locale.ROOT);
-            String[] wakeWords = {"aion", "ayon", "ayón"};
-            for (String wakeWord : wakeWords) {
-                int pos = lower.indexOf(wakeWord);
-                if (pos < 0) continue;
-                int end = pos + wakeWord.length();
-                boolean leftBoundary = pos == 0 || !Character.isLetterOrDigit(lower.charAt(pos - 1));
-                boolean rightBoundary = end == lower.length() || !Character.isLetterOrDigit(lower.charAt(end));
-                if (leftBoundary && rightBoundary) {
-                    detected = true;
-                    inlineCommand = phrase.substring(end).trim();
-                    break;
-                }
-            }
-            if (detected) break;
-        }
-        if (detected) {
-            long now = android.os.SystemClock.elapsedRealtime();
-            if (now - lastWakeAt < WAKE_DEBOUNCE_MS) { rearmAfter(1200); return; }
-            lastWakeAt = now;
-            retryDelayMs = 2500;
-            if (!inlineCommand.isEmpty()) {
-                sayThenListen(handleCommand(inlineCommand));
-            } else {
-                awaitingCommand = true;
-                handler.removeCallbacks(commandTimeout);
-                handler.postDelayed(commandTimeout, 12000);
-                sayThenListen("Te escucho");
-            }
-        } else rearm();
-    }
-
-    @Override public void onError(int error) {
-        releaseRecognizer();
-        if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-            rearmAfter(5000);
-        } else {
-            rearmAfter(nextRetryDelay());
-        }
-    }
-    @Override public void onEndOfSpeech() {}
-    @Override public void onReadyForSpeech(Bundle params) {}
-    @Override public void onBeginningOfSpeech() {}
-    @Override public void onRmsChanged(float rmsdB) {}
-    @Override public void onBufferReceived(byte[] buffer) {}
-    @Override public void onPartialResults(Bundle partialResults) {}
-    @Override public void onEvent(int eventType, Bundle params) {}
-
     @Override public void onDestroy() {
         running = false;
         handler.removeCallbacksAndMessages(null);
-        releaseRecognizer();
+        if (voiceEngine != null) {
+            voiceEngine.release();
+            voiceEngine = null;
+        }
         if (tts != null) { tts.stop(); tts.shutdown(); }
         super.onDestroy();
     }
