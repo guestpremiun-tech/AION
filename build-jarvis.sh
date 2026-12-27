@@ -93,6 +93,7 @@ unzip -Z1 "$SIGNED" > "$OUT/jarvis-entries.txt"
 grep -Fqx 'assets/index.html' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin interfaz"; exit 1; }
 grep -Fqx 'classes.dex' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin DEX"; exit 1; }
 grep -Fqx 'lib/arm64-v8a/libjarvis_llama.so' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin JNI"; exit 1; }
+grep -Fqx 'lib/arm64-v8a/libjarvis_visual.so' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin núcleo C"; exit 1; }
 grep -Fqx 'lib/arm64-v8a/libsherpa-onnx-jni.so' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin sherpa"; exit 1; }
 grep -Fqx 'lib/arm64-v8a/libonnxruntime.so' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin ONNX Runtime"; exit 1; }
 grep -Fqx 'assets/aion-voice/encoder_model.ort' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin encoder español"; exit 1; }
