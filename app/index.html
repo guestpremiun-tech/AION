@@ -1587,69 +1587,7 @@ function toggleWakeListening() {
 /* RECONOCIMIENTO MANUAL */
 
 function startVoice() {
-    const SpeechRecognition =
-        window.SpeechRecognition ||
-        window.webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-        message.textContent =
-            "El reconocimiento de voz no está disponible.";
-
-        return;
-    }
-
-    if (busy || recognitionActive) return;
-
-    if (continuousMode) {
-        message.textContent =
-            "Desactiva el modo continuo para usar el micrófono manual.";
-
-        return;
-    }
-
-    const recognition = new SpeechRecognition();
-
-    recognition.lang = "es-PY";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-
-    recognitionActive = true;
-
-    message.textContent = "Escuchando...";
-
-    recognition.onresult = function(event) {
-        input.value =
-            event.results[0][0].transcript;
-
-        sendMessage();
-    };
-
-    recognition.onerror = function(event) {
-        message.textContent =
-            "Error de reconocimiento: " + event.error;
-    };
-
-    recognition.onend = function() {
-        recognitionActive = false;
-
-        document.getElementById("mic").textContent =
-            "MICRÓFONO";
-    };
-
-    document.getElementById("mic").textContent =
-        "ESCUCHANDO...";
-
-    try {
-        recognition.start();
-    } catch (error) {
-        recognitionActive = false;
-
-        document.getElementById("mic").textContent =
-            "MICRÓFONO";
-
-        message.textContent =
-            "No se pudo iniciar el micrófono.";
-    }
+    message.textContent = "El reconocimiento local está disponible en la aplicación AION para Android. La interfaz web no usa reconocimiento externo.";
 }
 
 /* MODO CONVERSACIÓN CONTINUA */
