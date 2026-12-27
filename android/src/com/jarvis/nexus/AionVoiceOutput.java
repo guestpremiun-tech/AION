@@ -57,20 +57,23 @@ public final class AionVoiceOutput {
             throw new IllegalStateException("Faltan archivos del modelo AION VOICE.");
         }
 
-        OfflineTtsVitsModelConfig vits = new OfflineTtsVitsModelConfig();
-        vits.setModel(modelFile.getAbsolutePath());
-        vits.setTokens(tokensFile.getAbsolutePath());
-        vits.setDataDir(phonemeData.getAbsolutePath());
+        OfflineTtsVitsModelConfig vits = OfflineTtsVitsModelConfig.builder()
+            .setModel(modelFile.getAbsolutePath())
+            .setTokens(tokensFile.getAbsolutePath())
+            .setDataDir(phonemeData.getAbsolutePath())
+            .build();
 
-        OfflineTtsModelConfig model = new OfflineTtsModelConfig();
-        model.setVits(vits);
-        model.setNumThreads(1);
-        model.setDebug(false);
-        model.setProvider("cpu");
+        OfflineTtsModelConfig model = OfflineTtsModelConfig.builder()
+            .setVits(vits)
+            .setNumThreads(1)
+            .setDebug(false)
+            .setProvider("cpu")
+            .build();
 
-        OfflineTtsConfig config = new OfflineTtsConfig();
-        config.setModel(model);
-        config.setMaxNumSentences(1);
+        OfflineTtsConfig config = OfflineTtsConfig.builder()
+            .setModel(model)
+            .setMaxNumSentences(1)
+            .build();
         engine = new OfflineTts(config);
         return engine;
     }
@@ -117,9 +120,12 @@ public final class AionVoiceOutput {
                 generation.setSid(0);
                 generation.setSpeed(1.0f);
                 generation.setSilenceScale(0.2f);
-                Object audio = tts.generateWithConfigAndCallback(
-                    text.trim(), generation, samples -> 1);
-                audio.getClass().getMethod("save", String.class).invoke(audio, wav.getAbsolutePath());
+                com.k2fsa.sherpa.onnx.GeneratedAudio audio =
+                    tts.generateWithConfigAndCallback(
+                        text.trim(), generation, samples -> 1);
+                if (!audio.save(wav.getAbsolutePath())) {
+                    throw new IllegalStateException("Sherpa-ONNX no pudo guardar el audio WAV.");
+                }
                 if (!wav.isFile() || wav.length() < 44) {
                     throw new IllegalStateException("No se pudo generar el audio WAV.");
                 }
