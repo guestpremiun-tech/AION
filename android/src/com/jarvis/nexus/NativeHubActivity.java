@@ -39,7 +39,6 @@ import android.provider.AlarmClock;
 import android.provider.CalendarContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
-import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -67,7 +66,7 @@ import java.util.Locale;
 public final class NativeHubActivity extends Activity {
     private static final int BG=Color.rgb(5,11,19), PANEL=Color.rgb(14,29,41);
     private static final int WHITE=Color.rgb(215,237,244), CYAN=Color.rgb(109,209,231);
-    private static final int VOICE_REQUEST=3001, CAMERA_REQUEST=3002, GGUF_PICK_REQUEST=3003;
+    private static final int VOICE_REQUEST=3001, CAMERA_REQUEST=3002, GGUF_PICK_REQUEST=3003, WAKE_PERMISSION_REQUEST=3004;
     private static final long MAX_GGUF_BYTES=1024L*1024L*1024L;
     private final ExecutorService inferenceQueue=Executors.newSingleThreadExecutor();
     private final AtomicBoolean aiBusy=new AtomicBoolean(false);
@@ -87,6 +86,7 @@ public final class NativeHubActivity extends Activity {
 
     private final Handler handler=new Handler(Looper.getMainLooper());
     private TextToSpeech tts;
+    private AionSpeechEngine localSpeechEngine;
     private boolean voiceReady=false,torch=false;
     private String torchId=null;
     private View home;
@@ -112,6 +112,7 @@ public final class NativeHubActivity extends Activity {
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         if(tts!=null){tts.stop();tts.shutdown();}
+        if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
         inferenceQueue.execute(()->{
             if(qwenLoaded) {
                 try{ MainActivity.nativeUnloadModel(); }
@@ -177,18 +178,54 @@ public final class NativeHubActivity extends Activity {
         try{startActivity(intent);}catch(Exception e){toast("No hay una aplicación compatible.");}
     }
     private void voiceModule(){
-        LinearLayout box=module("HABLAR");
-        box.addView(text("Reconocimiento de voz Android y respuesta sintetizada; la voz necesita un servicio de Android.",13,WHITE));
-        button(box,"DICTAR COMANDO",()->{
-            Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"es-PY");
-            i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Habla con JARVIS");
-            try{startActivityForResult(i,VOICE_REQUEST);}catch(Exception e){toast("Reconocimiento no disponible.");}
+        LinearLayout box=module("VOZ LOCAL AION");
+        box.addView(text("Reconocimiento español local con sherpa-onnx y Moonshine. No utiliza SpeechRecognizer ni envía el audio a Google.",13,WHITE));
+        button(box,"DICTAR ORDEN (LOCAL)",this::listenLocalOnce);
+        button(box,"ACTIVAR ESCUCHA CONTINUA «AION»",this::startWakeListening);
+        button(box,"DETENER ESCUCHA CONTINUA",this::stopWakeListening);
+        button(box,"PROBAR VOZ SINTETIZADA",()->say("Soy AION. El núcleo nativo está preparado."));
+        button(box,"ABRIR CHAT QWEN / GEMINI / OPENAI",this::nativeChatModule);
+        button(box,"CONFIGURAR VOZ DE RESPUESTA",()->startIntent(new Intent("com.android.settings.TTS_SETTINGS")));
+    }
+
+    private void listenLocalOnce(){
+        if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},VOICE_REQUEST);return;
+        }
+        if(localSpeechEngine==null)localSpeechEngine=new AionSpeechEngine(this);
+        toast("Cargando motor local español...");
+        localSpeechEngine.listenOnce(new AionSpeechEngine.Listener(){
+            @Override public void onReady(){runOnUiThread(()->toast("Habla ahora. El audio se procesa en el dispositivo."));}
+            @Override public void onResult(String spoken){runOnUiThread(()->showVoiceResult(spoken));}
+            @Override public void onWake(){}
+            @Override public void onCommand(String spoken){runOnUiThread(()->showVoiceResult(spoken));}
+            @Override public void onError(String detail){runOnUiThread(()->toast(detail));}
         });
-        button(box,"PROBAR VOZ SINTETIZADA",()->say("JARVIS NEXUS. Núcleo nativo en funcionamiento."));
-        button(box,"ABRIR CHAT QWEN NATIVO",this::nativeChatModule);
-        button(box,"CONFIGURAR VOZ ANDROID",()->startIntent(new Intent("com.android.settings.TTS_SETTINGS")));
+    }
+
+    private void showVoiceResult(String spoken){
+        if(spoken==null||spoken.trim().isEmpty())return;
+        new AlertDialog.Builder(this).setTitle("AION · transcripción local")
+            .setMessage(spoken).setPositiveButton("ENVIAR AL CHAT",(d,w)->{
+                nativeChatModule();if(chatInput!=null)chatInput.setText(spoken);
+            }).setNeutralButton("COPIAR",(d,w)->copy(spoken))
+            .setNegativeButton("CERRAR",null).show();
+    }
+
+    private void startWakeListening(){
+        if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},WAKE_PERMISSION_REQUEST);return;
+        }
+        Intent service=new Intent(this,WakeService.class);
+        try{
+            if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
+            toast("Escucha local AION activada. Di «AION» y luego tu orden.");
+        }catch(Exception error){toast("Android no permitió iniciar la escucha continua.");}
+    }
+
+    private void stopWakeListening(){
+        stopService(new Intent(this,WakeService.class));
+        toast("Escucha continua detenida.");
     }
     private void say(String phrase){
         if(!voiceReady){toast("Instalá una voz española desde los ajustes de Android.");return;}
@@ -200,24 +237,7 @@ public final class NativeHubActivity extends Activity {
             if(result==RESULT_OK && data!=null)importQwen(data.getData());
             return;
         }
-        if(code!=VOICE_REQUEST || result!=RESULT_OK || data==null)return;
-        ArrayList<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if(words==null || words.isEmpty())return;
-        String spoken=words.get(0), lower=spoken.toLowerCase(Locale.ROOT);
-        toast("Escuchado: "+spoken);
-        if(lower.contains("alarma"))alarmModule();
-        else if(lower.contains("aplicaci")||lower.contains("apps"))appsModule();
-        else if(lower.contains("batería")||lower.contains("bateria")){systemModule();say("Mostrando estado del dispositivo.");}
-        else if(lower.contains("linterna")){toolsModule();toggleTorch();}
-        else if(lower.contains("calculadora"))openAction("calculator");
-        else if(lower.contains("cámara")||lower.contains("camara"))openAction("camera");
-        else if(lower.contains("ajustes"))settingsModule();
-        else {
-            new AlertDialog.Builder(this).setTitle("Transcripción")
-                .setMessage(spoken).setPositiveButton("Copiar", (d,w)->copy(spoken))
-                .setNeutralButton("Chat", (d,w)->{nativeChatModule();if(chatInput!=null)chatInput.setText(spoken);})
-                .setNegativeButton("Cerrar",null).show();
-        }
+
     }
     private List<ResolveInfo> launchers(){
         Intent query=new Intent(Intent.ACTION_MAIN);query.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -341,8 +361,16 @@ public final class NativeHubActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int request,String[] perms,int[] result){
         super.onRequestPermissionsResult(request,perms,result);
-        if(request==CAMERA_REQUEST && result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED)
-            toggleTorch();
+        if(request==CAMERA_REQUEST && result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED){toggleTorch();return;}
+        if(request==VOICE_REQUEST){
+            if(result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED)listenLocalOnce();
+            else toast("Permiso de micrófono denegado.");
+            return;
+        }
+        if(request==WAKE_PERMISSION_REQUEST){
+            if(result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED)startWakeListening();
+            else toast("Permiso de micrófono denegado.");
+        }
     }
     private void changeVolume(int direction){
         AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);if(audio==null)return;
