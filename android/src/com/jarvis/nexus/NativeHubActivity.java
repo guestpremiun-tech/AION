@@ -201,6 +201,7 @@ public final class NativeHubActivity extends Activity {
         if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},VOICE_REQUEST);return;
         }
+        stopService(new Intent(this,WakeService.class));
         if(localSpeechEngine==null)localSpeechEngine=new AionSpeechEngine(this);
         toast("Cargando motor local español...");
         localSpeechEngine.listenOnce(new AionSpeechEngine.Listener(){
@@ -225,6 +226,7 @@ public final class NativeHubActivity extends Activity {
         if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},WAKE_PERMISSION_REQUEST);return;
         }
+        if(localSpeechEngine!=null)localSpeechEngine.stop();
         Intent service=new Intent(this,WakeService.class);
         try{
             if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
@@ -470,15 +472,15 @@ public final class NativeHubActivity extends Activity {
         if(chatLog!=null)chatLog.setText(nativeTranscript.toString());
     }
     private void nativeChatModule() {
-        LinearLayout box=module("CHAT NATIVO / QWEN");
-        box.addView(text("Chat Android sin HTML. El motor Qwen necesita libjarvis_llama.so y un modelo GGUF válido.",13,WHITE));
+        LinearLayout box=module("CHAT NATIVO / AION");
+        box.addView(text("Qwen local primero. Si no está disponible, AION intenta Gemini y OpenAI a través del servidor Termux.",13,WHITE));
         ScrollView scroller=new ScrollView(this);
         chatLog=text(nativeTranscript.length()==0?"AION LISTO PARA CONSULTAS.\n":nativeTranscript.toString(),14,WHITE);
         scroller.setFillViewport(false);
         scroller.addView(chatLog);
         box.addView(scroller,new LinearLayout.LayoutParams(-1,dp(260)));
         chatInput=new EditText(this);
-        chatInput.setHint("Escribí un mensaje a Qwen...");
+        chatInput.setHint("Escribí un mensaje a AION...");
         chatInput.setHintTextColor(CYAN);
         chatInput.setTextColor(WHITE);
         chatInput.setMaxLines(5);
@@ -499,7 +501,7 @@ public final class NativeHubActivity extends Activity {
         String prompt=chatInput.getText().toString().trim();
         if(prompt.isEmpty())return;
         if(prompt.length()>1600){toast("Máximo 1600 caracteres por mensaje.");return;}
-        if(!aiBusy.compareAndSet(false,true)){toast("Qwen todavía está procesando.");return;}
+        if(!aiBusy.compareAndSet(false,true)){toast("AION todavía está procesando.");return;}
         chatInput.setText("");
         appendChat("TÚ: "+prompt);
         appendChat("AION: procesando...");
@@ -574,7 +576,7 @@ public final class NativeHubActivity extends Activity {
             runOnUiThread(()->{
                 aiBusy.set(false);
                 toast(result);
-                if("CHAT NATIVO / QWEN".equals(currentModule))appendChat(result);
+                if("CHAT NATIVO / AION".equals(currentModule))appendChat(result);
             });
         });
     }
