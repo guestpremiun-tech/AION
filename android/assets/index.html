@@ -445,6 +445,26 @@ footer{color:#687782;letter-spacing:1.2px}
 @keyframes pulse{50%{box-shadow:0 0 34px #3b84b533,inset 0 0 24px #4d87a533}}
 @media(prefers-reduced-motion:reduce){.reactor-wrap:before,.reactor-wrap:after,.reactor{animation:none}}
 
+
+/* AION NEURAL CORE — layered concentric engine */
+.reactor{overflow:visible;background:transparent;border:0;box-shadow:none;animation:none}
+.reactor:before,.reactor:after{display:none}
+.core-shell{position:relative;width:100%;height:100%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:radial-gradient(circle at 50% 48%,#91b9d0 0 2%,#36566b 4%,#172b39 19%,#0d1720 45%,#090f15 68%);border:1px solid #6e8ea3;box-shadow:inset 0 0 28px #79b9df22,0 0 32px #4b91bd22}
+.core-shell:before,.core-shell:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.core-shell:before{inset:20%;border:1px solid #a4c5d755;box-shadow:0 0 14px #6da4c322}
+.core-shell:after{inset:31%;border:1px dashed #9dc0d988;animation:coreSpin 16s linear infinite}
+.core-ring{position:absolute;inset:8%;border-radius:50%;border:1px solid #7198b477;transform:rotate(25deg) scaleY(.72)}
+.ring-b{inset:14%;border-color:#c0d5e255;transform:rotate(-38deg) scaleY(.83);border-style:dashed;animation:coreSpin 22s linear infinite reverse}
+.ring-c{inset:3%;border-color:#4b789666;transform:rotate(72deg) scaleY(.58);border-left-color:transparent;border-right-color:transparent}
+.core-spoke{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#8db6ce66 0deg 1deg,transparent 1deg 18deg);mask:radial-gradient(circle,transparent 0 58%,#000 59% 61%,transparent 62%)}
+.core-light{position:absolute;width:23%;height:23%;border-radius:50%;background:radial-gradient(circle,#e3f4ff 0,#83b7d6 18%,#3f779b 42%,#152a38 74%);box-shadow:0 0 18px #8cc7e8aa,0 0 45px #4c91bb55;animation:coreBreath 3.2s ease-in-out infinite}
+.core-shell span,.core-shell small{position:relative;z-index:2;text-shadow:0 1px 6px #000;font-weight:700}
+.core-shell span{font-size:17px;letter-spacing:4px;color:#edf5fa}
+.core-shell small{font-size:8px;letter-spacing:2px;color:#9eb7c7;margin-top:55px}
+@keyframes coreSpin{to{transform:rotate(360deg) scaleY(.72)}}
+@keyframes coreBreath{50%{transform:scale(1.16);filter:brightness(1.25)}}
+@media(prefers-reduced-motion:reduce){.core-shell:after,.core-light{animation:none}}
+
 </style>
 </head>
 
@@ -462,13 +482,13 @@ footer{color:#687782;letter-spacing:1.2px}
     <div class="date" id="date">Cargando...</div>
 
     <div class="hud-topline"><span>HOLOGRAPHIC INTERFACE // 01</span><span>ARC CORE ACTIVE</span></div>
-    <div class="reactor-wrap"><canvas id="holoCanvas" aria-hidden="true"></canvas><div class="reactor" id="reactor"><span>AION</span></div></div>
+    <div class="reactor-wrap"><canvas id="holoCanvas" aria-hidden="true"></canvas><div class="reactor" id="reactor" role="img" aria-label="Núcleo de inteligencia AION"><div class="core-shell"><i class="core-ring ring-a"></i><i class="core-ring ring-b"></i><i class="core-ring ring-c"></i><i class="core-spoke"></i><div class="core-light"></div><span>AION</span><small>NEURAL CORE</small></div></div></div>
     <div class="hud-core-caption">AION // CENTRO DE COMANDO</div>
 
 
 <section class="nexus-deck" id="nexusDeck" aria-label="Centro de control AION">
   <h2>AION // CENTRO DE CONTROL</h2>
-  <p class="deck-sub">SISTEMA ANDROID · ACCIONES NATIVAS · IA LOCAL</p>
+  <p class="deck-sub">NÚCLEO LOCAL · VOZ EN DISPOSITIVO · CONEXIONES ANDROID</p>
   <div class="command-wheel" aria-label="Accesos rápidos">
     <button class="wheel-action" data-slot="0" onclick="deckCommand('abre las alarmas')">ALARMAS</button>
     <button class="wheel-action" data-slot="1" onclick="deckCommand('abre el calendario')">AGENDA</button>
@@ -486,7 +506,7 @@ footer{color:#687782;letter-spacing:1.2px}
   <div class="deck-section" id="deckActions">
     <div class="deck-actions">
       <button onclick="deckCommand('abre Chrome')">NAVEGADOR / CHROME</button>
-      <button onclick="deckCommand('abre Spotify')">SPOTIFY</button>
+      <button onclick="deckCommand('abre Spotify')">SPOTIFY</button><button onclick="deckCommand('abre Gmail')">GMAIL</button><button onclick="deckCommand('abre Drive')">GOOGLE DRIVE</button><button onclick="deckCommand('abre Google Calendar')">GOOGLE CALENDAR</button><button onclick="deckCommand('abre Google Maps')">GOOGLE MAPS</button><button onclick="deckCommand('abre Google Fotos')">GOOGLE FOTOS</button>
       <button onclick="deckCommand('abre las alarmas')">RELOJ / ALARMAS</button>
       <button onclick="deckCommand('abre el calendario')">CALENDARIO</button>
       <button onclick="deckOpenChat()">CHAT / QWEN LOCAL</button>
@@ -628,7 +648,7 @@ footer{color:#687782;letter-spacing:1.2px}
 </main>
 
 <footer>
-    AION v2.0.0-beta // OFFLINE COMMAND SYSTEM
+    AION // NEURAL ASSISTANT · ARM64
 </footer>
 
 <script>
@@ -1064,6 +1084,7 @@ window.jarvisNativeAiEvent = function(type, value) {
         return;
     }
     if (type === "result") {
+        pendingNativePrompt = null;
         const answer = value || "No se obtuvo respuesta del modelo.";
         history.push({role:"assistant",content:answer});
         if (history.length > 20) history = history.slice(-20);
@@ -1075,25 +1096,72 @@ window.jarvisNativeAiEvent = function(type, value) {
         if (speakingEnabled) speak(answer);
         else if (continuousMode) scheduleListening();
     } else {
+        if (pendingNativePrompt) { fallbackNativeToServer(value || "Motor local no disponible."); return; }
         addMessage(value || "Motor de IA no disponible.","jarvis");
         setBusy(false);
         message.textContent = "Comprueba el motor y modelo integrados.";
     }
 };
 
+let pendingNativePrompt = null;
+let nativeFallbackBusy = false;
+async function fallbackNativeToServer(reason) {
+    const prompt = pendingNativePrompt;
+    if (!prompt || nativeFallbackBusy) return;
+    nativeFallbackBusy = true;
+    message.textContent = "Qwen no está disponible. Probando Gemini/OpenAI por Termux...";
+    try {
+        const token = await getLocalSessionToken();
+        const response = await fetch(API_URL + "/chat", {
+            method: "POST",
+            headers: {"Content-Type":"application/json","X-Jarvis-Client":"jarvis-web-v2","X-Jarvis-Token":token},
+            body: JSON.stringify({message:prompt,history:history.slice(0,-1)})
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.answer || "Servidor de respaldo no disponible.");
+        const answer = data.answer || "El proveedor no devolvió respuesta.";
+        history.push({role:"assistant",content:answer});
+        if (history.length > 20) history = history.slice(-20);
+        addMessage(answer,"jarvis");
+        document.getElementById("provider").textContent = data.provider || "Respaldo";
+        document.getElementById("model").textContent = "Modelo: " + (data.model || "automático");
+        message.textContent = "Respuesta recibida mediante respaldo en la nube.";
+        if (speakingEnabled) speak(answer);
+        else if (continuousMode) scheduleListening();
+    } catch (error) {
+        addMessage("Qwen falló (" + (reason || "sin detalle") + "). Gemini/OpenAI tampoco respondieron: " + error.message,"jarvis");
+        message.textContent = "Sin motor disponible. Inicia el servidor Termux y revisa las claves .env.";
+    } finally {
+        pendingNativePrompt = null;
+        nativeFallbackBusy = false;
+        setBusy(false);
+    }
+}
+
 /* ENVIAR MENSAJE */
 
 function detectAppOpenCommand(text) {
     const normalized = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[¿?¡!.,]/g, " ").replace(/\s+/g, " ").trim();
-    const match = normalized.match(/^(?:(?:oye|hey|jarvis)\s+)*(?:abre|abrir|abreme|inicia|iniciar|ejecuta|lanza)\s+(?:(?:la|el)\s+)?(?:(?:aplicacion|app|aplicacion de)\s+(?:de\s+)?)?(youtube|whatsapp|chrome|google chrome|spotify)$/);
+    const match = normalized.match(/^(?:(?:oye|hey|aion|ayon)\s+)*(?:abre|abrir|abreme|inicia|iniciar|ejecuta|lanza)\s+(?:(?:la|el)\s+)?(?:(?:aplicacion|app|aplicacion de)\s+(?:de\s+)?)?(youtube|whatsapp|chrome|google chrome|spotify|gmail|drive|google drive|calendar|google calendar|calendario|maps|google maps|fotos|google fotos|google photos)$/);
     if (!match) return null;
     const apps = {
         "youtube": ["YouTube", "com.google.android.youtube"],
         "whatsapp": ["WhatsApp", "com.whatsapp"],
         "chrome": ["Chrome", "com.android.chrome"],
         "google chrome": ["Chrome", "com.android.chrome"],
-        "spotify": ["Spotify", "com.spotify.music"]
+        "spotify": ["Spotify", "com.spotify.music"],
+        "gmail": ["Gmail", "com.google.android.gm"],
+        "drive": ["Google Drive", "com.google.android.apps.docs"],
+        "google drive": ["Google Drive", "com.google.android.apps.docs"],
+        "calendar": ["Google Calendar", "com.google.android.calendar"],
+        "google calendar": ["Google Calendar", "com.google.android.calendar"],
+        "calendario": ["Google Calendar", "com.google.android.calendar"],
+        "maps": ["Google Maps", "com.google.android.apps.maps"],
+        "google maps": ["Google Maps", "com.google.android.apps.maps"],
+        "fotos": ["Google Fotos", "com.google.android.apps.photos"],
+        "google fotos": ["Google Fotos", "com.google.android.apps.photos"],
+        "google photos": ["Google Photos", "com.google.android.apps.photos"]
     };
     return apps[match[1]] || null;
 }
@@ -1197,23 +1265,18 @@ async function sendMessage() {
     message.textContent =
         "AION está procesando tu solicitud...";
 
-    // En la APK, priorizar siempre el motor local. No depender del servidor Termux.
+    // Qwen integrado primero; respaldo Gemini/OpenAI mediante el servidor Termux.
     if (window.JarvisDevice &&
         typeof window.JarvisDevice.askNativeAi === "function") {
+        history.push({role:"user",content:text});
+        if (history.length > 20) history = history.slice(-20);
+        pendingNativePrompt = text;
         try {
-            if (!window.JarvisDevice.isNativeAiAvailable()) {
-                throw new Error("No se pudo cargar la biblioteca nativa llama.cpp.");
-            }
-            if (!window.JarvisDevice.hasNativeModel()) {
-                throw new Error("No se detectó el modelo Qwen. Comprueba la APK o importa un GGUF.");
-            }
-            history.push({role:"user",content:text});
-            if (history.length > 20) history = history.slice(-20);
+            if (!window.JarvisDevice.isNativeAiAvailable()) throw new Error("Biblioteca llama.cpp no disponible.");
+            if (!window.JarvisDevice.hasNativeModel()) throw new Error("Modelo Qwen no encontrado.");
             window.JarvisDevice.askNativeAi(text);
         } catch (error) {
-            addMessage(error.message || "Motor local no disponible.", "jarvis");
-            message.textContent = "Revisa la instalación del motor local.";
-            setBusy(false);
+            fallbackNativeToServer(error.message);
         }
         return;
     }
