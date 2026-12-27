@@ -30,6 +30,7 @@ public final class AionSpeechEngine {
         void onWake();
         void onCommand(String text);
         void onError(String message);
+        default boolean isBusy() { return false; }
     }
 
     private static final int SAMPLE_RATE = 16000;
@@ -119,6 +120,7 @@ public final class AionSpeechEngine {
                     getRecognizer();
                     listener.onReady();
                     while (running) {
+                        if (listener.isBusy()) { Thread.sleep(250L); continue; }
                         String text = transcribeUtterance();
                         if (!running || text == null || text.trim().isEmpty()) continue;
                         String normalized = normalize(text);
