@@ -25,8 +25,8 @@ if [ ! -s "$SHERPA/classes.jar" ] || [ ! -s "$SHERPA/arm64-v8a/libsherpa-onnx-jn
   curl -fL --retry 3 "$ANDROID_LIBS_URL" -o "$TMP/sherpa-onnx-android.tar.bz2"
   tar -xjf "$TMP/sherpa-onnx-android.tar.bz2" -C "$TMP/native"
   test -s "$TMP/sherpa-onnx-jvm.jar"
-  JNI_LIBRARY="$(find "$TMP/native" -type f -name libsherpa-onnx-jni.so -print -quit)"
-  test -n "$JNI_LIBRARY" || { echo "El paquete Android no contiene libsherpa-onnx-jni.so." >&2; exit 1; }
+  JNI_LIBRARY="$(find "$TMP/native" -type f -path "*/arm64-v8a/libsherpa-onnx-jni.so" -print -quit)"
+  test -n "$JNI_LIBRARY" || { echo "El paquete Android no contiene libsherpa-onnx-jni.so para arm64-v8a." >&2; exit 1; }
   NATIVE_LIB_DIR="$(dirname "$JNI_LIBRARY")"
   test -s "$NATIVE_LIB_DIR/libonnxruntime.so" || { echo "Falta libonnxruntime.so junto al JNI." >&2; exit 1; }
   rm -rf "$SHERPA"
