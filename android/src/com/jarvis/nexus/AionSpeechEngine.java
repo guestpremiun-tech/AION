@@ -90,7 +90,7 @@ public final class AionSpeechEngine {
     }
 
     public void listenOnce(final Listener listener) {
-        stop();
+        stopAndJoin();
         running = true;
         worker = new Thread(new Runnable() {
             @Override public void run() {
@@ -112,7 +112,7 @@ public final class AionSpeechEngine {
     }
 
     public void startWakeLoop(final Listener listener) {
-        stop();
+        stopAndJoin();
         running = true;
         worker = new Thread(new Runnable() {
             @Override public void run() {
@@ -239,11 +239,22 @@ public final class AionSpeechEngine {
         if (current != null && current != Thread.currentThread()) current.interrupt();
     }
 
-    public synchronized void release() {
+    private void stopAndJoin() {
+        Thread current = worker;
         stop();
-        if (recognizer != null) {
-            recognizer.release();
-            recognizer = null;
+        if (current != null && current != Thread.currentThread()) {
+            try { current.join(3000L); }
+            catch (InterruptedException error) { Thread.currentThread().interrupt(); }
+        }
+    }
+
+    public void release() {
+        stopAndJoin();
+        synchronized (this) {
+            if (recognizer != null) {
+                recognizer.release();
+                recognizer = null;
+            }
         }
     }
 }
