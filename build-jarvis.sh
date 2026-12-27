@@ -26,7 +26,9 @@ for lib in libjarvis_llama.so libllama.so libggml.so libggml-base.so libggml-cpu
   test -s "$LIBS/$lib" || { echo "Falta biblioteca JNI ARM64: $lib"; exit 1; }
 done
 if [ ! -s "$SHERPA_DIR/classes.jar" ] || [ ! -s "$VOICE_DIR/encoder_model.ort" ] ||
-   [ ! -s "$VOICE_DIR/decoder_model_merged.ort" ] || [ ! -s "$VOICE_DIR/tokens.txt" ]; then
+   [ ! -s "$VOICE_DIR/decoder_model_merged.ort" ] || [ ! -s "$VOICE_DIR/tokens.txt" ] ||
+   [ ! -s "$ROOT/models/aion-tts/es_AR-daniela-high.onnx" ] ||
+   [ ! -s "$ROOT/models/aion-tts/tokens.txt" ] || [ ! -d "$ROOT/models/aion-tts/espeak-ng-data" ]; then
   echo "Preparando sherpa-onnx y reconocimiento español..."
   bash scripts/prepare-aion-voice.sh
 fi
