@@ -148,7 +148,7 @@ public final class AionSpeechEngine {
                     running = false;
                 }
             }
-        }, "AION-Wake-KWS-ASR");
+        }, "AION-Wake-ASR");
         worker.start();
     }
 
