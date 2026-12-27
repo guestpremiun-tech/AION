@@ -35,9 +35,6 @@ public class WakeService extends Service {
     private String flashlightCameraId;
     private boolean flashlightOn;
     private Runnable speechFailsafe;
-    private final Runnable commandTimeout = new Runnable() {
-        @Override public void run() { awaitingCommand = false; }
-    };
     @Override public void onCreate() {
         super.onCreate();
         voiceEngine = new AionSpeechEngine(this);
