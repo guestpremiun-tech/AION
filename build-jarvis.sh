@@ -22,8 +22,9 @@ for f in "$SDK" "$JAVA_API" android/AndroidManifest.xml android/assets/index.htm
 done
 test -f "$KEY" || { echo "Falta keystore: $KEY"; exit 1; }
 test -f "$ROOT/tools/r8.jar" || { echo "Falta tools/r8.jar (D8 8.6.17)"; exit 1; }
-test -f "$LIBS/libjarvis_llama.so" || { echo "Falta motor JNI. Conserva build/android-libs."; exit 1; }
-test -f "$LIBS/libllama.so" || { echo "Falta llama.cpp nativo."; exit 1; }
+for lib in libjarvis_llama.so libllama.so libggml.so libggml-base.so libggml-cpu.so libc++_shared.so; do
+  test -s "$LIBS/$lib" || { echo "Falta biblioteca JNI ARM64: $lib"; exit 1; }
+done
 if [ ! -s "$SHERPA_DIR/classes.jar" ] || [ ! -s "$VOICE_DIR/encoder_model.ort" ] ||
    [ ! -s "$VOICE_DIR/decoder_model_merged.ort" ] || [ ! -s "$VOICE_DIR/tokens.txt" ]; then
   echo "Preparando sherpa-onnx y reconocimiento español..."
