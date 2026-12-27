@@ -29,6 +29,10 @@ class JarvisHandler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        origin = self.headers.get("Origin")
+        if origin == "null" and self._trusted_host():
+            self.send_header("Access-Control-Allow-Origin", "null")
+            self.send_header("Vary", "Origin")
         self.end_headers()
         self.wfile.write(body)
 
@@ -46,7 +50,7 @@ class JarvisHandler(BaseHTTPRequestHandler):
         if origin is None:
             return True  # Scripts locales; aún necesitan token y cabecera propia.
         port = self.server.server_port
-        return origin.lower() in (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
+        return origin.lower() == "null" or origin.lower() in (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
 
     def _allow_request(self):
         if not self._trusted_host():
@@ -55,8 +59,19 @@ class JarvisHandler(BaseHTTPRequestHandler):
         return True
 
     def do_OPTIONS(self):
-        # No autorizar solicitudes cross-origin ni el origen opaco "null".
-        self.send_json({"ok": False, "answer": "Usa la interfaz local /"}, 403)
+        # La APK carga su interfaz desde android_asset (origen opaco "null").
+        # Se permite solo en loopback y la petición real exige token de sesión.
+        if not self._allow_request() or not self._trusted_origin():
+            return
+        self.send_response(204)
+        if self.headers.get("Origin") == "null":
+            self.send_header("Access-Control-Allow-Origin", "null")
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Jarvis-Client, X-Jarvis-Token")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):
         if not self._allow_request():
