@@ -210,6 +210,16 @@ public class WakeService extends Service implements RecognitionListener {
             app = "Chrome"; packageName = "com.android.chrome";
         } else if (normalized.contains("spotify")) {
             app = "Spotify"; packageName = "com.spotify.music";
+        } else if (normalized.contains("gmail") || normalized.contains("correo")) {
+            app = "Gmail"; packageName = "com.google.android.gm";
+        } else if (normalized.contains("drive")) {
+            app = "Google Drive"; packageName = "com.google.android.apps.docs";
+        } else if (normalized.contains("calendar") || normalized.contains("calendario")) {
+            app = "Google Calendar"; packageName = "com.google.android.calendar";
+        } else if (normalized.contains("maps") || normalized.contains("mapas")) {
+            app = "Google Maps"; packageName = "com.google.android.apps.maps";
+        } else if (normalized.contains("fotos") || normalized.contains("photos")) {
+            app = "Google Fotos"; packageName = "com.google.android.apps.photos";
         } else if (normalized.contains("ajustes") || normalized.contains("configuracion")) {
             try {
                 Intent settings = new Intent(android.provider.Settings.ACTION_SETTINGS);
