@@ -30,24 +30,30 @@ Java_com_jarvis_nexus_NativeHubActivity_nativePixels(JNIEnv *env, jclass type,
         float dx=(x-cx)/scale,dy=(y-cy)/scale;
         float d=sqrtf(dx*dx+dy*dy), a=atan2f(dy,dx);
         float core=clamp01((.63f-d)*8.f);
+        float nucleus=expf(-powf(d*10.f,2.f));
         float halo=expf(-powf((d-.48f)*6.f,2.f));
         float inner=band(d,.31f,.018f);
+        float innerCore=band(d,.19f,.008f);
+        float midCore=band(d,.41f,.006f);
         float collar=band(d,.57f,.013f);
         float outer=band(d,.80f,.008f);
         float fine=band(d,.72f,.004f);
         float broken=(sinf(a*28.f+spin*1.3f)>.17f) ? band(d,.68f,.012f) : 0;
         float outerTics=(sinf(a*64.f)>.92f) ? band(d,.86f,.038f) : 0;
         float revolving=(sinf(a*4.f-spin)*.5f+.5f)*band(d,.76f,.023f);
+        float orbitDots=(sinf(a*8.f+spin*1.4f)>.965f)?band(d,.64f,.028f):0.f;
+        float innerTicks=(sinf(a*36.f-spin*1.8f)>.86f)?band(d,.25f,.045f):0.f;
         float spokes=(sinf(a*12.f-spin*.6f)>.96f) ? band(d,.46f,.11f) : 0;
         float sweep=(sinf(a-spin*1.8f)>.98f) ? band(d,.55f,.29f) : 0;
         float lens=clamp01(1.f-d*.9f);
         float power=(sinf(time*1.6f)*.5f+.5f);
         float lines=inner*.60f+collar*.52f+outer*.45f+fine*.4f+
-                    broken*.30f+outerTics*.36f+revolving*.25f+spokes*.18f+sweep*.20f;
-        float glow=core*(.4f+.14f*power)+halo*.09f;
-        float red=.018f + lens*.012f + lines*.25f + glow*.20f;
-        float green=.044f+lens*.04f+lines*.67f+glow*.42f;
-        float blue=.085f+lens*.08f+lines*.89f+glow*.65f;
+                    broken*.30f+outerTics*.36f+revolving*.25f+spokes*.18f+sweep*.20f+
+                    innerCore*.50f+midCore*.32f+orbitDots*.42f+innerTicks*.24f;
+        float glow=core*(.4f+.14f*power)+halo*.09f+nucleus*.28f;
+        float red=.018f + lens*.012f + lines*.25f + glow*.20f+nucleus*.13f;
+        float green=.044f+lens*.04f+lines*.67f+glow*.42f+nucleus*.48f;
+        float blue=.085f+lens*.08f+lines*.89f+glow*.65f+nucleus*.72f;
         if (d<.23f) {
             float metal=.1f+.05f*(.5f+.5f*sinf(d*37.f));
             red+=metal*.10f;green+=metal*.25f;blue+=metal*.32f;
