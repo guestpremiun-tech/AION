@@ -7,7 +7,7 @@ Las siguientes verificaciones fueron **confirmadas por el desarrollador en su di
 | APK instalada y ejecutable | Confirmado por el desarrollador |
 | Interfaz futurista y controles | Confirmado por el desarrollador |
 | Abrir aplicaciones (al menos YouTube) | Confirmado por el desarrollador |
-| Crear alarma desde JARVIS, con etiqueta «JARVIS NEXUS» y confirmación de Android | Confirmado por el desarrollador |
+| Crear alarma desde JARVIS, con etiqueta «AION» y confirmación de Android | Confirmado por el desarrollador |
 | Qwen responde sin Wi-Fi ni datos móviles | Confirmado por el desarrollador |
 | Pruebas de estabilidad en el teléfono | Realizadas satisfactoriamente por el desarrollador; alcance no documentado |
 | Instrucciones de compilación | Preparadas y probadas por el desarrollador |
@@ -18,7 +18,7 @@ Las siguientes verificaciones fueron **confirmadas por el desarrollador en su di
 
 **Preparación para publicación:** candidato a beta de código abierto, condicionado a completar la licencia, las atribuciones y la revisión de secretos. El repositorio permanece privado hasta autorización explícita para cambiar su visibilidad.
 
-# JARVIS NEXUS
+# AION
 
 Asistente Android experimental con interfaz HTML/CSS/JavaScript, integración Java (WebView y funciones del teléfono) y motor de IA local C++/llama.cpp mediante JNI. El modelo GGUF puede empaquetarse automáticamente en la APK si existe `models/jarvis-qwen-0.5b-q4.gguf` al compilar; de lo contrario, se admite importación manual.
 
@@ -26,7 +26,7 @@ Asistente Android experimental con interfaz HTML/CSS/JavaScript, integración Ja
 
 ## Empieza aquí
 
-**[Guía completa para principiantes: aprender, compilar en Termux o PC y personalizar JARVIS](docs/GUIA-DE-COMPILACION.md)**
+**[Guía completa para principiantes: aprender, compilar en Termux o PC y personalizar AION](docs/GUIA-DE-COMPILACION.md)**
 
 ### Tecnologías
 
@@ -80,3 +80,26 @@ Edita `android/assets/index.html` para la interfaz, `android/src/com/jarvis/nexu
 No publiques `.env`, tokens, contraseñas, claves privadas, keystores ni modelos sin verificar sus licencias. **Este repositorio todavía no incluye una licencia de código abierto explícita**: antes de anunciarlo como open source hay que elegir y agregar un archivo `LICENSE` y revisar las licencias de las dependencias.
 
 Contribuciones y mejoras son bienvenidas cuando el proyecto esté listo para colaboración.
+
+
+## AION Android — voz local y conexiones
+
+La rama `rebirth/aion-voice-engine` incorpora una ruta de reconocimiento de voz local basada en **sherpa-onnx 2.0.4** y el modelo **Moonshine español cuantizado**. El audio se captura con `AudioRecord` y se procesa en el dispositivo; el código Android ya no invoca `SpeechRecognizer` ni depende del servicio de voz de Google para dictado o activación.
+
+- Reconocimiento de frases en español con procesamiento local.
+- Activación por transcripción que comienza con «AION» o «AYON», seguida de la orden; si solo se dice la palabra de activación, AION solicita la orden siguiente.
+- Segmentación local por nivel de audio y silencio. No es un modelo KWS dedicado entrenado para «AION»: la detección depende de que Moonshine transcriba correctamente esa palabra. Debe probarse con diferentes voces, ruido y acentos antes de considerarla fiable.
+- El modelo ASR y las bibliotecas nativas se descargan en Termux con `bash scripts/prepare-aion-voice.sh`; no se guardan binarios grandes en Git.
+- La compilación ARM64 empaqueta únicamente `arm64-v8a`, sherpa-onnx, el modelo español, llama.cpp y Qwen. El APK resultante será considerablemente más grande por incluir los dos modelos locales.
+
+### Gemini y OpenAI desde la APK
+
+El chat intenta Qwen local primero. Si el motor o el modelo local fallan, la APK puede llamar al servidor Termux en `127.0.0.1:8000`; ese servidor conserva las claves en `.env` y prueba Gemini y después OpenAI. Para usar el respaldo, el servidor Termux debe estar encendido y las claves deben ser válidas. Las claves no se incluyen en el APK.
+
+### Aplicaciones Google y Android
+
+AION incorpora accesos para abrir Gmail, Drive, Calendar, Maps y Fotos, además de YouTube, WhatsApp, Chrome y Spotify. Son accesos a las aplicaciones instaladas mediante intents de Android; **no equivalen a una conexión OAuth ni conceden acceso al contenido de una cuenta**. Para leer o modificar correo, archivos o eventos mediante las APIs de Google aún hace falta configurar un cliente OAuth, solicitar consentimiento y definir permisos concretos.
+
+### Estado de validación de esta rama
+
+La integración de código y el empaquetado están en desarrollo. No se debe considerar esta rama como APK verificada hasta completar una compilación ARM64 real y probar micrófono, detección «AION», consumo de RAM/batería, Qwen offline, respaldo cloud y apertura de aplicaciones en un dispositivo físico.

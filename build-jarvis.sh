@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# JARVIS NEXUS - APK Android ARM64 con motor local precompilado
+# AION - APK Android ARM64 con motor local precompilado
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$PWD"
@@ -8,7 +8,7 @@ SDK="$HOME/android-sdk/android.jar"
 JAVA_API="$PREFIX/share/java/android.jar"
 LIBS="$OUT/android-libs/arm64-v8a"
 KEY="$OUT/jarvis-debug.keystore"
-APK="$OUT/JARVIS-NEXUS-NATIVE.apk"
+APK="$OUT/AION-NATIVE.apk"
 MODEL="$ROOT/models/jarvis-qwen-0.5b-q4.gguf"
 ASSET_STAGE="$OUT/bundled-assets"
 
@@ -66,7 +66,7 @@ echo "[5/6] Alineando y firmando..."
 zipalign -f -p 4 "$OUT/jarvis-unsealed.apk" "$OUT/jarvis-aligned.apk"
 apksigner sign --ks "$KEY" --ks-key-alias jarvis --ks-pass pass:android --key-pass pass:android --out "$APK" "$OUT/jarvis-aligned.apk"
 apksigner verify --verbose "$APK"
-unzip -p "$APK" assets/index.html | grep -q 'JARVIS NEXUS' || { echo "Error: APK sin interfaz"; exit 1; }
+unzip -p "$APK" assets/index.html | grep -q 'AION' || { echo "Error: APK sin interfaz"; exit 1; }
 unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libjarvis_llama.so' || { echo "Error: APK sin JNI"; exit 1; }
 if [ -f "$MODEL" ]; then
   unzip -Z1 "$APK" | grep -Fx 'assets/jarvis-qwen.gguf' || { echo "Error: APK sin Qwen integrado"; exit 1; }

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050b16">
-<title>JARVIS NEXUS</title>
+<title>AION</title>
 
 <style>
 :root {
@@ -396,6 +396,75 @@ footer{letter-spacing:2px;text-transform:uppercase}
 @media(max-width:360px){.command-wheel{height:310px}.wheel-action{min-width:78px;font-size:9px}.wheel-center{width:126px;height:126px}}
 @media(prefers-reduced-motion:reduce){.command-wheel:before{animation:none}}
 
+
+/* AION FINAL UI — restrained graphite / silver / electric blue */
+:root{
+ --bg:#0b0e12;--panel:#141a20;--cyan:#a9c5d8;--blue:#438fc4;
+ --green:#82c6ad;--red:#d78383;--text:#e6ebef;--muted:#8996a1;
+}
+html{background:#0b0e12}
+body{background:linear-gradient(180deg,#111820 0%,#0b0e12 48%,#090c10 100%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0}
+body:before{display:none}
+header{background:rgba(13,17,22,.96);border-bottom:1px solid #29343e;box-shadow:0 5px 24px #0006;padding:15px 18px}
+.logo{color:#dce5ec;text-shadow:none;letter-spacing:4px;font-size:18px}
+.status{color:#8ab7d4;letter-spacing:1px}
+main{max-width:900px;padding:14px}
+.clock{color:#dce5ec;text-shadow:none;font-size:29px;font-weight:300;letter-spacing:4px}
+.date{color:#8795a0;letter-spacing:1.3px}
+.hud-topline{color:#8499a8;letter-spacing:1.5px}
+.hud-topline span:last-child{color:#75a9cb}
+.reactor-wrap{filter:none}
+.reactor-wrap:before{border:1px solid #52758d66;border-right-color:transparent;animation-duration:42s}
+.reactor-wrap:after{border:1px solid #66849a55;border-top:2px solid #5b9ac5;animation-duration:34s}
+.reactor{background:radial-gradient(circle,#253b4b 0%,#17232d 48%,#10171e 76%);border:1px solid #7797ad;box-shadow:0 0 28px #3b84b522,inset 0 0 22px #4d87a522;animation:pulse 5s ease-in-out infinite}
+.reactor:before{border:1px solid #9cb7c866}
+.reactor:after{border:1px solid #6e9dbb88;animation-duration:28s}
+.reactor span{color:#e0e8ee;text-shadow:none;letter-spacing:5px;font-size:17px}
+.hud-core-caption{color:#91a2ae;letter-spacing:2px}
+.panel,.nexus-deck{background:linear-gradient(145deg,#171e25,#11171d);border:1px solid #303c46;border-radius:12px;clip-path:none;box-shadow:0 8px 28px #0004;padding:16px}
+.panel:before{display:none}
+.panel h3,.nexus-deck h2{color:#b9cbd8;border-bottom:1px solid #303d47;letter-spacing:1.7px}
+.system-line,.deck-info{color:#a5b1ba}
+.model-card{background:#0e141a;border:1px solid #2a3741;border-radius:8px}
+.model-title{color:#d1dce4}
+.chat{background:#0b1117;border:1px solid #303d47;border-radius:10px;box-shadow:inset 0 0 18px #0004}
+.msg{border-radius:9px}
+.msg.jarvis{background:#18232c;border:1px solid #2c414f;border-left:3px solid #5798c3}
+.msg.user{background:#1b2a36;border:1px solid #344958;border-right:3px solid #83a9c2}
+input{background:#0d1319;border:1px solid #3a4b58;border-radius:8px;color:#edf2f5}
+button,.wheel-action{background:linear-gradient(180deg,#263b4b,#1a2a36);border:1px solid #52738a;border-radius:8px;color:#e3ebf0;box-shadow:none;letter-spacing:.5px}
+button:active{background:#34546b}
+.send{background:#315d7a}
+.wheel-center{background:radial-gradient(circle,#344c5c,#1a2b37 68%,#111b23);border:1px solid #83a8bf;box-shadow:0 0 22px #477b9d33;color:#edf3f7}
+.command-wheel:before{border-color:#6389a266}
+.command-wheel:after{border-color:#6389a244}
+.deck-tabs button[aria-pressed=true]{background:#34566e;border-color:#91b7d0}
+.deck-sub,.deck-status{color:#9bb1c0}
+footer{color:#687782;letter-spacing:1.2px}
+#holoCanvas{display:none}
+@keyframes pulse{50%{box-shadow:0 0 34px #3b84b533,inset 0 0 24px #4d87a533}}
+@media(prefers-reduced-motion:reduce){.reactor-wrap:before,.reactor-wrap:after,.reactor{animation:none}}
+
+
+/* AION NEURAL CORE — layered concentric engine */
+.reactor{overflow:visible;background:transparent;border:0;box-shadow:none;animation:none}
+.reactor:before,.reactor:after{display:none}
+.core-shell{position:relative;width:100%;height:100%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:radial-gradient(circle at 50% 48%,#91b9d0 0 2%,#36566b 4%,#172b39 19%,#0d1720 45%,#090f15 68%);border:1px solid #6e8ea3;box-shadow:inset 0 0 28px #79b9df22,0 0 32px #4b91bd22}
+.core-shell:before,.core-shell:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.core-shell:before{inset:20%;border:1px solid #a4c5d755;box-shadow:0 0 14px #6da4c322}
+.core-shell:after{inset:31%;border:1px dashed #9dc0d988;animation:coreSpin 16s linear infinite}
+.core-ring{position:absolute;inset:8%;border-radius:50%;border:1px solid #7198b477;transform:rotate(25deg) scaleY(.72)}
+.ring-b{inset:14%;border-color:#c0d5e255;transform:rotate(-38deg) scaleY(.83);border-style:dashed;animation:coreSpin 22s linear infinite reverse}
+.ring-c{inset:3%;border-color:#4b789666;transform:rotate(72deg) scaleY(.58);border-left-color:transparent;border-right-color:transparent}
+.core-spoke{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#8db6ce66 0deg 1deg,transparent 1deg 18deg);mask:radial-gradient(circle,transparent 0 58%,#000 59% 61%,transparent 62%)}
+.core-light{position:absolute;width:23%;height:23%;border-radius:50%;background:radial-gradient(circle,#e3f4ff 0,#83b7d6 18%,#3f779b 42%,#152a38 74%);box-shadow:0 0 18px #8cc7e8aa,0 0 45px #4c91bb55;animation:coreBreath 3.2s ease-in-out infinite}
+.core-shell span,.core-shell small{position:relative;z-index:2;text-shadow:0 1px 6px #000;font-weight:700}
+.core-shell span{font-size:17px;letter-spacing:4px;color:#edf5fa}
+.core-shell small{font-size:8px;letter-spacing:2px;color:#9eb7c7;margin-top:55px}
+@keyframes coreSpin{to{transform:rotate(360deg) scaleY(.72)}}
+@keyframes coreBreath{50%{transform:scale(1.16);filter:brightness(1.25)}}
+@media(prefers-reduced-motion:reduce){.core-shell:after,.core-light{animation:none}}
+
 </style>
 </head>
 
@@ -403,7 +472,7 @@ footer{letter-spacing:2px;text-transform:uppercase}
 <div id="nativeModelTools" style="display:none;position:fixed;bottom:12px;right:12px;z-index:10"><button type="button" id="modelImportButton" onclick="importQwenModel()" style="background:#082b42;color:#8eeaff;border:1px solid #2dcaff;border-radius:10px;padding:10px">IMPORTAR QWEN GGUF</button></div>
 
 <header>
-    <div class="logo">JARVIS NEXUS</div>
+    <div class="logo">AION</div>
     <div class="status" id="systemStatus">● CONECTANDO</div>
 </header>
 
@@ -413,13 +482,13 @@ footer{letter-spacing:2px;text-transform:uppercase}
     <div class="date" id="date">Cargando...</div>
 
     <div class="hud-topline"><span>HOLOGRAPHIC INTERFACE // 01</span><span>ARC CORE ACTIVE</span></div>
-    <div class="reactor-wrap"><canvas id="holoCanvas" aria-hidden="true"></canvas><div class="reactor" id="reactor"><span>J.A.R.V.I.S.</span></div></div>
-    <div class="hud-core-caption">NEXUS // INTERFAZ DE COMANDO</div>
+    <div class="reactor-wrap"><canvas id="holoCanvas" aria-hidden="true"></canvas><div class="reactor" id="reactor" role="img" aria-label="Núcleo de inteligencia AION"><div class="core-shell"><i class="core-ring ring-a"></i><i class="core-ring ring-b"></i><i class="core-ring ring-c"></i><i class="core-spoke"></i><div class="core-light"></div><span>AION</span><small>NEURAL CORE</small></div></div></div>
+    <div class="hud-core-caption">AION // CENTRO DE COMANDO</div>
 
 
-<section class="nexus-deck" id="nexusDeck" aria-label="Centro de control JARVIS NEXUS">
-  <h2>NEXUS // CENTRO DE CONTROL</h2>
-  <p class="deck-sub">PANEL TÁCTICO · ACCIONES ANDROID · QWEN LOCAL</p>
+<section class="nexus-deck" id="nexusDeck" aria-label="Centro de control AION">
+  <h2>AION // CENTRO DE CONTROL</h2>
+  <p class="deck-sub">NÚCLEO LOCAL · VOZ EN DISPOSITIVO · CONEXIONES ANDROID</p>
   <div class="command-wheel" aria-label="Accesos rápidos">
     <button class="wheel-action" data-slot="0" onclick="deckCommand('abre las alarmas')">ALARMAS</button>
     <button class="wheel-action" data-slot="1" onclick="deckCommand('abre el calendario')">AGENDA</button>
@@ -427,7 +496,7 @@ footer{letter-spacing:2px;text-transform:uppercase}
     <button class="wheel-action" data-slot="3" onclick="deckCommand('abre los ajustes')">AJUSTES</button>
     <button class="wheel-action" data-slot="4" onclick="deckCommand('abre YouTube')">YOUTUBE</button>
     <button class="wheel-action" data-slot="5" onclick="deckCommand('abre WhatsApp')">WHATSAPP</button>
-    <button class="wheel-center" onclick="deckOpenChat()" aria-label="Ir al chat de JARVIS">JARVIS<small>TOCAR PARA CHAT</small></button>
+    <button class="wheel-center" onclick="deckOpenChat()" aria-label="Ir al chat de AION">AION<small>TOCAR PARA CHAT</small></button>
   </div>
   <nav class="deck-tabs" aria-label="Secciones de control">
     <button id="deckTabActions" aria-pressed="true" onclick="deckSelect('actions')">ACCIONES</button>
@@ -437,7 +506,7 @@ footer{letter-spacing:2px;text-transform:uppercase}
   <div class="deck-section" id="deckActions">
     <div class="deck-actions">
       <button onclick="deckCommand('abre Chrome')">NAVEGADOR / CHROME</button>
-      <button onclick="deckCommand('abre Spotify')">SPOTIFY</button>
+      <button onclick="deckCommand('abre Spotify')">SPOTIFY</button><button onclick="deckCommand('abre Gmail')">GMAIL</button><button onclick="deckCommand('abre Drive')">GOOGLE DRIVE</button><button onclick="deckCommand('abre Google Calendar')">GOOGLE CALENDAR</button><button onclick="deckCommand('abre Google Maps')">GOOGLE MAPS</button><button onclick="deckCommand('abre Google Fotos')">GOOGLE FOTOS</button>
       <button onclick="deckCommand('abre las alarmas')">RELOJ / ALARMAS</button>
       <button onclick="deckCommand('abre el calendario')">CALENDARIO</button>
       <button onclick="deckOpenChat()">CHAT / QWEN LOCAL</button>
@@ -518,11 +587,11 @@ footer{letter-spacing:2px;text-transform:uppercase}
     </div>
 
     <div class="panel">
-        <h3>ASISTENTE JARVIS</h3>
+        <h3>ASISTENTE AION</h3>
 
         <div class="chat" id="chat">
             <div class="msg jarvis">
-                JARVIS NEXUS iniciado.
+                AION iniciado.
                 Sistemas preparados. Esperando instrucciones.
             </div>
         </div>
@@ -547,7 +616,7 @@ footer{letter-spacing:2px;text-transform:uppercase}
         <div class="controls">
 
             <button id="wakeButton" onclick="toggleWakeListening()">
-                ACTIVAR ESCUCHA JARVIS
+                ACTIVAR ESCUCHA AION
             </button>
 
             <button id="mic" onclick="startVoice()">
@@ -579,7 +648,7 @@ footer{letter-spacing:2px;text-transform:uppercase}
 </main>
 
 <footer>
-    JARVIS NEXUS v2.0.0-beta // OFFLINE COMMAND SYSTEM
+    AION // NEURAL ASSISTANT · ARM64
 </footer>
 
 <script>
@@ -668,7 +737,7 @@ function hasNativeTts() {
 window.jarvisNativeTtsEvent = function(type, value) {
     if (type === "start") {
         isSpeaking = true;
-        message.textContent = "JARVIS está hablando...";
+        message.textContent = "AION está hablando...";
     } else if (type === "end") {
         isSpeaking = false;
         message.textContent = "Respuesta de voz completada.";
@@ -730,7 +799,7 @@ function speak(text, force = false) {
 
     utterance.onstart = function() {
         isSpeaking = true;
-        message.textContent = "JARVIS está hablando...";
+        message.textContent = "AION está hablando...";
     };
 
     utterance.onend = function() {
@@ -768,7 +837,7 @@ function speak(text, force = false) {
 }
 
 function testVoice() {
-    speak("Hola. Soy JARVIS NEXUS. Mi sistema de voz está funcionando.", true);
+    speak("Hola. Soy AION. Mi sistema de voz está funcionando.", true);
 }
 
 /* ACTIVAR Y DESACTIVAR VOZ */
@@ -1000,6 +1069,54 @@ function importQwenModel() {
 }
 /* Callback from the optional in-process llama.cpp engine. */
 window.jarvisNativeAiEvent = function(type, value) {
+    if (type === "cloud_status") {
+        try {
+            const data = JSON.parse(value);
+            document.getElementById("serverStatus").textContent = data.scanning ? "ESCANEANDO" : "TERMUX ONLINE";
+            document.getElementById("serverStatus").className = data.scanning ? "pending" : "online";
+            document.getElementById("lastScan").textContent = "Último escaneo: " + (data.last_scan || "Pendiente");
+            renderProviderStatus("Gemini",data.gemini,"geminiStatus","geminiModels");
+            renderProviderStatus("OpenAI",data.openai,"openaiStatus","openaiModels");
+        } catch (error) { document.getElementById("serverStatus").textContent = "ESTADO INVÁLIDO"; }
+        return;
+    }
+    if (type === "cloud_status_error") {
+        document.getElementById("serverStatus").textContent = "SOLO MODO LOCAL";
+        document.getElementById("serverStatus").className = "pending";
+        document.getElementById("lastScan").textContent = "Último escaneo: Termux desconectado";
+        renderProviderStatus("Gemini",{},"geminiStatus","geminiModels");
+        renderProviderStatus("OpenAI",{},"openaiStatus","openaiModels");
+        return;
+    }
+    if (type === "cloud_result") {
+        try {
+            const data = JSON.parse(value);
+            if (!data.ok) throw new Error(data.answer || "El proveedor no respondió.");
+            const answer = data.answer || "Respuesta vacía.";
+            history.push({role:"assistant",content:answer});
+            if (history.length > 20) history = history.slice(-20);
+            addMessage(answer,"jarvis");
+            document.getElementById("provider").textContent = data.provider || "Gemini/OpenAI";
+            document.getElementById("model").textContent = "Modelo: " + (data.model || "automático");
+            message.textContent = "Respuesta recibida mediante respaldo.";
+            pendingNativePrompt = null;
+            nativeFallbackBusy = false;
+            setBusy(false);
+            if (speakingEnabled) speak(answer);
+            else if (continuousMode) scheduleListening();
+        } catch (error) {
+            window.jarvisNativeAiEvent("cloud_error",error.message);
+        }
+        return;
+    }
+    if (type === "cloud_error") {
+        pendingNativePrompt = null;
+        nativeFallbackBusy = false;
+        addMessage("Qwen no pudo responder y el respaldo tampoco está disponible: " + (value || "error desconocido"),"jarvis");
+        message.textContent = "Comprueba el servidor Termux y las claves de Gemini/OpenAI.";
+        setBusy(false);
+        return;
+    }
     if (type === "action") {
         message.textContent = value;
         document.getElementById("deckStatus").textContent = value;
@@ -1015,6 +1132,8 @@ window.jarvisNativeAiEvent = function(type, value) {
         return;
     }
     if (type === "result") {
+        pendingNativePrompt = null;
+        nativeFallbackBusy = false;
         const answer = value || "No se obtuvo respuesta del modelo.";
         history.push({role:"assistant",content:answer});
         if (history.length > 20) history = history.slice(-20);
@@ -1025,26 +1144,56 @@ window.jarvisNativeAiEvent = function(type, value) {
         setBusy(false);
         if (speakingEnabled) speak(answer);
         else if (continuousMode) scheduleListening();
-    } else {
+    } else if (pendingNativePrompt) {
+        fallbackNativeToServer(value || "Motor local no disponible.");
+    } else if (type === "error") {
         addMessage(value || "Motor de IA no disponible.","jarvis");
         setBusy(false);
         message.textContent = "Comprueba el motor y modelo integrados.";
     }
 };
 
+let pendingNativePrompt = null;
+let nativeFallbackBusy = false;
+function fallbackNativeToServer(reason) {
+    const prompt = pendingNativePrompt;
+    if (!prompt || nativeFallbackBusy) return;
+    nativeFallbackBusy = true;
+    message.textContent = "Qwen no está disponible. Solicitando respaldo Gemini/OpenAI a Termux...";
+    if (window.JarvisDevice && typeof window.JarvisDevice.askCloudAi === "function") {
+        window.JarvisDevice.askCloudAi(prompt,JSON.stringify(history.slice(0,-1)));
+        return;
+    }
+    pendingNativePrompt = null;
+    nativeFallbackBusy = false;
+    addMessage("Qwen falló (" + (reason || "sin detalle") + "). Esta versión no tiene el puente de respaldo Termux.","jarvis");
+    setBusy(false);
+}
+
 /* ENVIAR MENSAJE */
 
 function detectAppOpenCommand(text) {
     const normalized = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[¿?¡!.,]/g, " ").replace(/\s+/g, " ").trim();
-    const match = normalized.match(/^(?:(?:oye|hey|jarvis)\s+)*(?:abre|abrir|abreme|inicia|iniciar|ejecuta|lanza)\s+(?:(?:la|el)\s+)?(?:(?:aplicacion|app|aplicacion de)\s+(?:de\s+)?)?(youtube|whatsapp|chrome|google chrome|spotify)$/);
+    const match = normalized.match(/^(?:(?:oye|hey|aion|ayon)\s+)*(?:abre|abrir|abreme|inicia|iniciar|ejecuta|lanza)\s+(?:(?:la|el)\s+)?(?:(?:aplicacion|app|aplicacion de)\s+(?:de\s+)?)?(youtube|whatsapp|chrome|google chrome|spotify|gmail|drive|google drive|calendar|google calendar|calendario|maps|google maps|fotos|google fotos|google photos)$/);
     if (!match) return null;
     const apps = {
         "youtube": ["YouTube", "com.google.android.youtube"],
         "whatsapp": ["WhatsApp", "com.whatsapp"],
         "chrome": ["Chrome", "com.android.chrome"],
         "google chrome": ["Chrome", "com.android.chrome"],
-        "spotify": ["Spotify", "com.spotify.music"]
+        "spotify": ["Spotify", "com.spotify.music"],
+        "gmail": ["Gmail", "com.google.android.gm"],
+        "drive": ["Google Drive", "com.google.android.apps.docs"],
+        "google drive": ["Google Drive", "com.google.android.apps.docs"],
+        "calendar": ["Google Calendar", "com.google.android.calendar"],
+        "google calendar": ["Google Calendar", "com.google.android.calendar"],
+        "calendario": ["Google Calendar", "com.google.android.calendar"],
+        "maps": ["Google Maps", "com.google.android.apps.maps"],
+        "google maps": ["Google Maps", "com.google.android.apps.maps"],
+        "fotos": ["Google Fotos", "com.google.android.apps.photos"],
+        "google fotos": ["Google Fotos", "com.google.android.apps.photos"],
+        "google photos": ["Google Photos", "com.google.android.apps.photos"]
     };
     return apps[match[1]] || null;
 }
@@ -1092,7 +1241,7 @@ async function sendMessage() {
     }
     // Mensaje especial local: no necesita servidor ni modelo GGUF.
     if (/^(?:jarvis[,.: ]+)?(?:felic[ií]tame por mi cumplea[nñ]os|dime feliz cumplea[nñ]os|feliz cumplea[nñ]os)[.!?]*$/i.test(text)) {
-        const greeting = "¡Feliz cumpleaños! Soy JARVIS NEXUS. Te deseo un día lleno de alegría y sorpresas. ¡Misión cumpleaños completada!";
+        const greeting = "¡Feliz cumpleaños! Soy AION. Te deseo un día lleno de alegría y sorpresas. ¡Misión cumpleaños completada!";
         addMessage(text, "user");
         addMessage(greeting, "jarvis");
         input.value = "";
@@ -1146,25 +1295,20 @@ async function sendMessage() {
     setBusy(true);
 
     message.textContent =
-        "JARVIS está procesando tu solicitud...";
+        "AION está procesando tu solicitud...";
 
-    // En la APK, priorizar siempre el motor local. No depender del servidor Termux.
+    // Qwen integrado primero; respaldo Gemini/OpenAI mediante el servidor Termux.
     if (window.JarvisDevice &&
         typeof window.JarvisDevice.askNativeAi === "function") {
+        history.push({role:"user",content:text});
+        if (history.length > 20) history = history.slice(-20);
+        pendingNativePrompt = text;
         try {
-            if (!window.JarvisDevice.isNativeAiAvailable()) {
-                throw new Error("No se pudo cargar la biblioteca nativa llama.cpp.");
-            }
-            if (!window.JarvisDevice.hasNativeModel()) {
-                throw new Error("No se detectó el modelo Qwen. Comprueba la APK o importa un GGUF.");
-            }
-            history.push({role:"user",content:text});
-            if (history.length > 20) history = history.slice(-20);
+            if (!window.JarvisDevice.isNativeAiAvailable()) throw new Error("Biblioteca llama.cpp no disponible.");
+            if (!window.JarvisDevice.hasNativeModel()) throw new Error("Modelo Qwen no encontrado.");
             window.JarvisDevice.askNativeAi(text);
         } catch (error) {
-            addMessage(error.message || "Motor local no disponible.", "jarvis");
-            message.textContent = "Revisa la instalación del motor local.";
-            setBusy(false);
+            fallbackNativeToServer(error.message);
         }
         return;
     }
@@ -1239,7 +1383,7 @@ async function sendMessage() {
         );
 
         message.textContent =
-            "Comprueba que el servidor JARVIS esté encendido.";
+            "Comprueba que el servidor AION esté encendido.";
 
     } finally {
         setBusy(false);
@@ -1269,7 +1413,7 @@ function toggleWakeListening() {
         message.textContent = "Escucha detenida.";
     }
     document.getElementById("wakeButton").textContent = wakeListening
-        ? "DETENER ESCUCHA JARVIS" : "ACTIVAR ESCUCHA JARVIS";
+        ? "DETENER ESCUCHA AION" : "ACTIVAR ESCUCHA AION";
 }
 
 /* RECONOCIMIENTO NATIVO ANDROID Y FALLBACK WEB */
@@ -1278,7 +1422,7 @@ let nativeRetryCount = 0;
 window.jarvisNativeVoiceEvent = function(type, value) {
     if (type === "ready") {
         recognitionActive = true;
-        message.textContent = "JARVIS está escuchando...";
+        message.textContent = "AION está escuchando...";
         document.getElementById("mic").textContent = "ESCUCHANDO...";
     } else if (type === "result") {
         recognitionActive = false;
@@ -1446,7 +1590,7 @@ function deckClearChat() {
     }
     history = [];
     document.getElementById("chat").textContent = "";
-    addMessage("Historial de esta sesión borrado. JARVIS listo para una nueva conversación.", "jarvis");
+    addMessage("Historial de esta sesión borrado. AION listo para una nueva conversación.", "jarvis");
     document.getElementById("deckStatus").textContent = "CHAT REINICIADO";
 }
 
@@ -1541,7 +1685,7 @@ void main(){
 })();
 
 /* Native APK: detect bundled/imported GGUF and avoid unnecessary import button. */
-function updateNativeModelStatus() {
+async function updateNativeModelStatus() {
     const device = window.JarvisDevice;
     if (!device || typeof device.hasNativeModel !== "function") return;
     const engine = typeof device.isNativeAiAvailable === "function" && device.isNativeAiAvailable();
@@ -1554,14 +1698,14 @@ function updateNativeModelStatus() {
     const details = document.getElementById("qwenDetails");
     status.textContent = installed && engine ? "QWEN INTEGRADO" : (installed ? "MOTOR NO DISPONIBLE" : "MODELO PENDIENTE");
     status.className = installed && engine ? "online" : "pending";
-    details.textContent = installed
-        ? (engine ? "Modelo GGUF disponible dentro de la APK. Se cargará al enviar un mensaje." : "GGUF detectado, pero llama.cpp no está disponible.")
-        : "No hay GGUF integrado. Puedes importarlo manualmente.";
+    details.textContent = (installed
+        ? (engine ? "Qwen GGUF integrado y disponible." : "GGUF detectado, pero llama.cpp no está disponible.")
+        : "No hay GGUF integrado. Puedes importarlo manualmente.") +
+        " | Voz: sherpa-onnx español local.";
     document.getElementById("provider").textContent = installed && engine ? "Qwen local (Android)" : "ESPERANDO";
     document.getElementById("model").textContent = installed ? "Modelo: Qwen GGUF" : "Modelo: pendiente";
-    document.getElementById("serverStatus").textContent = "NO NECESARIO (IA LOCAL)";
-    document.getElementById("serverStatus").className = "online";
-    document.getElementById("systemStatus").textContent = "● SISTEMA ANDROID";
+    document.getElementById("systemStatus").textContent = "● AION ARM64";
+    if (typeof device.refreshCloudStatus === "function") device.refreshCloudStatus();
 }
 if (window.JarvisDevice && typeof window.JarvisDevice.importNativeModel === "function") {
     updateNativeModelStatus();

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Descarga sherpa-onnx ARM64 y el modelo Moonshine español para reconocimiento local.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT="$PWD"
+BUILD="$ROOT/build"
+SHERPA="$BUILD/sherpa-onnx"
+VOICE="$ROOT/models/aion-voice"
+TMP="$BUILD/aion-voice-prepare"
+VERSION="v2.0.4"
+AAR_URL="https://jitpack.io/com/github/k2-fsa/sherpa-onnx/$VERSION/sherpa-onnx-$VERSION.aar"
+MODEL_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-base-es-quantized-2026-02-27.tar.bz2"
+
+for cmd in curl unzip tar; do
+  command -v "$cmd" >/dev/null 2>&1 || { echo "Falta herramienta: $cmd" >&2; exit 1; }
+done
+mkdir -p "$BUILD" "$VOICE"
+rm -rf "$TMP"
+mkdir -p "$TMP/aar" "$TMP/model"
+
+if [ ! -s "$SHERPA/classes.jar" ]; then
+  echo "[VOZ 1/3] Descargando sherpa-onnx Android $VERSION..."
+  curl -fL --retry 3 "$AAR_URL" -o "$TMP/sherpa-onnx.aar"
+  unzip -q "$TMP/sherpa-onnx.aar" -d "$TMP/aar"
+  test -s "$TMP/aar/classes.jar"
+  test -s "$TMP/aar/jni/arm64-v8a/libsherpa-onnx-jni.so"
+  rm -rf "$SHERPA"
+  mkdir -p "$SHERPA/arm64-v8a"
+  cp "$TMP/aar/classes.jar" "$SHERPA/classes.jar"
+  cp "$TMP/aar/jni/arm64-v8a/"*.so "$SHERPA/arm64-v8a/"
+fi
+
+if [ ! -s "$VOICE/encoder_model.ort" ] || [ ! -s "$VOICE/decoder_model_merged.ort" ] || [ ! -s "$VOICE/tokens.txt" ]; then
+  echo "[VOZ 2/3] Descargando modelo español Moonshine (aprox. 63 MB)..."
+  curl -fL --retry 3 "$MODEL_URL" -o "$TMP/moonshine-es.tar.bz2"
+  tar -xjf "$TMP/moonshine-es.tar.bz2" -C "$TMP/model"
+  MODEL_DIR="$TMP/model/sherpa-onnx-moonshine-base-es-quantized-2026-02-27"
+  test -s "$MODEL_DIR/encoder_model.ort"
+  test -s "$MODEL_DIR/decoder_model_merged.ort"
+  test -s "$MODEL_DIR/tokens.txt"
+  cp "$MODEL_DIR/encoder_model.ort" "$VOICE/"
+  cp "$MODEL_DIR/decoder_model_merged.ort" "$VOICE/"
+  cp "$MODEL_DIR/tokens.txt" "$VOICE/"
+  cp "$MODEL_DIR/LICENSE" "$VOICE/" 2>/dev/null || true
+fi
+
+echo "[VOZ 3/3] Verificando arquitectura y modelo..."
+for lib in libonnxruntime.so libsherpa-onnx-c-api.so libsherpa-onnx-cxx-api.so libsherpa-onnx-jni.so; do
+  test -s "$SHERPA/arm64-v8a/$lib" || { echo "Falta biblioteca ARM64: $lib" >&2; exit 1; }
+done
+for f in encoder_model.ort decoder_model_merged.ort tokens.txt; do
+  test -s "$VOICE/$f" || { echo "Falta modelo de voz: $f" >&2; exit 1; }
+done
+rm -rf "$TMP"
+echo "Motor sherpa-onnx preparado para ARM64."
+echo "Modelo de voz español preparado en models/aion-voice/."

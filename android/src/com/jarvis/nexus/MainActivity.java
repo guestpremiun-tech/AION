@@ -13,16 +13,19 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
-import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import java.util.Locale;
-import android.speech.RecognizerIntent;
-import android.speech.RecognitionListener;
 import android.os.Handler;
 import android.os.Looper;
 import java.util.ArrayList;
 import org.json.JSONObject;
+import org.json.JSONArray;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.io.FileOutputStream;
@@ -36,7 +39,7 @@ public class MainActivity extends Activity {
     private static final int AUDIO_PERMISSION_REQUEST = 501;
     private static final int VOICE_PERMISSION_REQUEST = 502;
     private static final int MODEL_PICK_REQUEST = 503;
-    private SpeechRecognizer voiceRecognizer;
+    private AionSpeechEngine localSpeechEngine;
     private TextToSpeech speechEngine;
     private volatile boolean nativeTtsReady = false;
     private volatile String currentUtteranceId;
@@ -184,11 +187,7 @@ public class MainActivity extends Activity {
 
     private void stopNativeVoice() {
         voiceActive = false;
-        if (voiceRecognizer != null) {
-            voiceRecognizer.cancel();
-            voiceRecognizer.destroy();
-            voiceRecognizer = null;
-        }
+        if (localSpeechEngine != null) localSpeechEngine.stop();
     }
 
     private void startNativeVoice() {
@@ -198,47 +197,40 @@ public class MainActivity extends Activity {
             return;
         }
         stopNativeVoice();
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            voiceEvent("error", "No hay un servicio de reconocimiento de voz disponible");
-            return;
-        }
+        if (localSpeechEngine == null) localSpeechEngine = new AionSpeechEngine(this);
         voiceActive = true;
-        voiceRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
-        voiceRecognizer.setRecognitionListener(new RecognitionListener() {
-            @Override public void onReadyForSpeech(Bundle params) { voiceEvent("ready", "Escuchando..."); }
-            @Override public void onBeginningOfSpeech() {}
-            @Override public void onRmsChanged(float rmsdB) {}
-            @Override public void onBufferReceived(byte[] buffer) {}
-            @Override public void onEndOfSpeech() {}
-            @Override public void onPartialResults(Bundle partialResults) {}
-            @Override public void onEvent(int eventType, Bundle params) {}
-            @Override public void onError(int error) {
-                if (!voiceActive) return;
-                voiceEvent("error", "Reconocimiento nativo: código " + error);
-                stopNativeVoice();
-                voiceEvent("end", "");
+        localSpeechEngine.listenOnce(new AionSpeechEngine.Listener() {
+            @Override public void onReady() {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (voiceActive) voiceEvent("ready", "Reconocimiento local español activo.");
+                    }
+                });
             }
-            @Override public void onResults(Bundle results) {
-                if (!voiceActive) return;
-                ArrayList<String> phrases = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                String transcript = phrases != null && !phrases.isEmpty() ? phrases.get(0) : "";
-                stopNativeVoice();
-                if (!transcript.trim().isEmpty()) voiceEvent("result", transcript);
-                voiceEvent("end", "");
+            @Override public void onResult(final String text) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (!voiceActive) return;
+                        voiceActive = false;
+                        voiceEvent("result", text);
+                        voiceEvent("end", "");
+                    }
+                });
+            }
+            @Override public void onWake() {}
+            @Override public void onCommand(String text) { onResult(text); }
+            @Override public void onError(final String detail) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (!voiceActive) return;
+                        voiceActive = false;
+                        voiceEvent("error", detail);
+                        voiceEvent("end", "");
+                    }
+                });
             }
         });
-        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-PY");
-        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
-        intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
-        try {
-            voiceRecognizer.startListening(intent);
-            voiceEvent("starting", "");
-        } catch (Exception error) {
-            stopNativeVoice();
-            voiceEvent("error", "No se pudo iniciar el reconocimiento nativo");
-        }
+        voiceEvent("starting", "Iniciando sherpa-onnx local...");
     }
 
     @Override protected void onDestroy() {
@@ -250,6 +242,7 @@ public class MainActivity extends Activity {
             speechEngine = null;
         }
         stopNativeVoice();
+        if (localSpeechEngine != null) { localSpeechEngine.release(); localSpeechEngine = null; }
         inferenceQueue.execute(new Runnable() {
             @Override public void run() {
                 if (NATIVE_AI_AVAILABLE && localModelLoaded) {
@@ -359,6 +352,77 @@ public class MainActivity extends Activity {
     }
 
     private class DeviceInfo {
+    private JSONObject loopbackRequest(String path, String method, String token, JSONObject payload) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL("http://127.0.0.1:8000" + path).openConnection();
+        connection.setRequestMethod(method);
+        connection.setConnectTimeout(6000);
+        connection.setReadTimeout(120000);
+        connection.setRequestProperty("Accept", "application/json");
+        if (token != null) {
+            connection.setRequestProperty("X-Jarvis-Client", "jarvis-web-v2");
+            connection.setRequestProperty("X-Jarvis-Token", token);
+        }
+        if (payload != null) {
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            byte[] bytes = payload.toString().getBytes("UTF-8");
+            try (OutputStream output = connection.getOutputStream()) { output.write(bytes); }
+        }
+        int code = connection.getResponseCode();
+        java.io.InputStream stream = code >= 200 && code < 400
+            ? connection.getInputStream() : connection.getErrorStream();
+        StringBuilder body = new StringBuilder();
+        if (stream != null) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
+                String line;
+                while ((line = reader.readLine()) != null) body.append(line);
+            }
+        }
+        connection.disconnect();
+        JSONObject result = new JSONObject(body.toString());
+        if (code < 200 || code >= 300) {
+            throw new java.io.IOException(result.optString("answer", "Servidor Termux HTTP " + code));
+        }
+        return result;
+    }
+
+    @JavascriptInterface public void askCloudAi(final String prompt, final String historyJson) {
+        if (prompt == null || prompt.trim().isEmpty() || prompt.length() > 4000) {
+            aiEvent("cloud_error", "Mensaje vacío o demasiado largo.");
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    JSONObject session = loopbackRequest("/session", "GET", null, null);
+                    String token = session.getString("token");
+                    JSONArray history = new JSONArray(historyJson == null ? "[]" : historyJson);
+                    JSONObject payload = new JSONObject();
+                    payload.put("message", prompt);
+                    payload.put("history", history);
+                    JSONObject result = loopbackRequest("/chat", "POST", token, payload);
+                    if (result.optBoolean("ok")) aiEvent("cloud_result", result.toString());
+                    else aiEvent("cloud_error", result.optString("answer", "Gemini/OpenAI no respondieron."));
+                } catch (Exception error) {
+                    aiEvent("cloud_error", "Respaldo Termux no disponible: " + error.getClass().getSimpleName());
+                }
+            }
+        }, "AION-Cloud-Fallback").start();
+    }
+
+    @JavascriptInterface public void refreshCloudStatus() {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    JSONObject status = loopbackRequest("/status", "GET", null, null);
+                    aiEvent("cloud_status", status.toString());
+                } catch (Exception error) {
+                    aiEvent("cloud_status_error", "Termux desconectado");
+                }
+            }
+        }, "AION-Cloud-Status").start();
+    }
+
 
         @JavascriptInterface public boolean speakText(final String words) {
             if (!nativeTtsReady || speechEngine == null || words == null || words.trim().isEmpty())
@@ -410,7 +474,13 @@ public class MainActivity extends Activity {
                 "com.google.android.youtube",
                 "com.whatsapp",
                 "com.android.chrome",
-                "com.spotify.music"
+                "com.spotify.music",
+                "com.google.android.gm",
+                "com.google.android.apps.docs",
+                "com.google.android.calendar",
+                "com.google.android.apps.maps",
+                "com.google.android.apps.photos",
+                "com.google.android.apps.tachyon"
             };
             boolean permitted = false;
             for (String name : allowed) {
@@ -448,12 +518,12 @@ public class MainActivity extends Activity {
                             intent = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM);
                             intent.putExtra(android.provider.AlarmClock.EXTRA_HOUR, first);
                             intent.putExtra(android.provider.AlarmClock.EXTRA_MINUTES, second);
-                            intent.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "JARVIS NEXUS");
+                            intent.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "AION");
                         } else if ("timer".equals(action)) {
                             if (first < 1 || first > 86400) throw new IllegalArgumentException();
                             intent = new Intent(android.provider.AlarmClock.ACTION_SET_TIMER);
                             intent.putExtra(android.provider.AlarmClock.EXTRA_LENGTH, first);
-                            intent.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "JARVIS NEXUS");
+                            intent.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "AION");
                         } else if ("alarms".equals(action)) {
                             intent = new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS);
                         } else if ("calendar".equals(action)) {

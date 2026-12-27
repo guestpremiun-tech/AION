@@ -55,7 +55,7 @@ class JarvisHandler(BaseHTTPRequestHandler):
         return True
 
     def do_OPTIONS(self):
-        # No autorizar solicitudes cross-origin ni el origen opaco "null".
+        # No autorizar solicitudes cross-origin.
         self.send_json({"ok": False, "answer": "Usa la interfaz local /"}, 403)
 
     def do_GET(self):
