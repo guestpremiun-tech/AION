@@ -34,5 +34,5 @@ unzip -Z1 "$ROOT/build/AION-ARM64.apk" | grep -Fxq "lib/arm64-v8a/libjarvis_visu
  exit 1
 }
 echo "[3/3] APK ARM64 terminada con reactor nativo C:"
-ls -lh "$ROOT/build/JARVIS-NEXUS-NATIVE.apk"
-echo 'Copiar con: cp build/JARVIS-NEXUS-NATIVE.apk ~/storage/downloads/'
+ls -lh "$ROOT/build/AION-ARM64.apk"
+echo 'Copiar con: cp build/AION-ARM64.apk ~/storage/downloads/'
