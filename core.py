@@ -12,7 +12,7 @@ except ImportError:
 if load_dotenv is not None:
     load_dotenv(Path(__file__).resolve().parent / ".env")
 
-VERSION = "2.0.0-beta"
+VERSION = "4.1.0-aion-beta"
 GEMINI_KEY = os.getenv("GEMINI_API_KEY")
 OPENAI_KEY = os.getenv("OPENAI_API_KEY")
 
@@ -37,8 +37,8 @@ MAX_TESTS_PER_PROVIDER = 5
 SCAN_INTERVAL = 900
 
 SYSTEM_PROMPT = """
-Eres JARVIS NEXUS, un asistente inteligente.
-Tu identidad es JARVIS.
+Eres AION, un asistente inteligente.
+Tu identidad es AION.
 Responde en español, con claridad y precisión.
 Adapta la extensión de tus respuestas a la pregunta.
 """
