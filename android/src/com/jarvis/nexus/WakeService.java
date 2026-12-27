@@ -38,6 +38,9 @@ public class WakeService extends Service implements RecognitionListener {
     private boolean awaitingCommand;
     private String flashlightCameraId;
     private boolean flashlightOn;
+    private int retryDelayMs = 2500;
+    private long lastWakeAt;
+    private static final long WAKE_DEBOUNCE_MS = 2200;
     private final Runnable commandTimeout = new Runnable() {
         @Override public void run() { awaitingCommand = false; }
     };
@@ -93,15 +96,16 @@ public class WakeService extends Service implements RecognitionListener {
         if (!running || speaking) return;
         handler.removeCallbacks(retry);
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            handler.postDelayed(retry, 10000);
+            scheduleRetry(15000);
             return;
         }
         try {
-            if (recognizer != null) {
-                recognizer.destroy();
-                recognizer = null;
+            releaseRecognizer();
+            if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+                recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+            } else {
+                recognizer = SpeechRecognizer.createSpeechRecognizer(this);
             }
-            recognizer = SpeechRecognizer.createSpeechRecognizer(this);
             recognizer.setRecognitionListener(this);
             Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
@@ -109,18 +113,39 @@ public class WakeService extends Service implements RecognitionListener {
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-PY");
             i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
             i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+            i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1400L);
+            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 900L);
             recognizer.startListening(i);
         } catch (Exception e) {
-            handler.postDelayed(retry, 4000);
+            releaseRecognizer();
+            scheduleRetry(nextRetryDelay());
         }
     }
 
-    private void rearm() { rearmAfter(3500); }
+    private void rearm() { rearmAfter(1800); }
+
+    private int nextRetryDelay() {
+        int delay = retryDelayMs;
+        retryDelayMs = Math.min(30000, retryDelayMs * 2);
+        return delay;
+    }
+
+    private void scheduleRetry(long delayMs) {
+        if (!running || speaking) return;
+        handler.removeCallbacks(retry);
+        handler.postDelayed(retry, Math.max(1200L, delayMs));
+    }
 
     private void rearmAfter(long delayMs) {
-        if (running && !speaking) {
-            handler.removeCallbacks(retry);
-            handler.postDelayed(retry, delayMs);
+        if (running && !speaking) scheduleRetry(delayMs);
+    }
+
+    private void releaseRecognizer() {
+        if (recognizer != null) {
+            try { recognizer.cancel(); } catch (Exception ignored) {}
+            try { recognizer.destroy(); } catch (Exception ignored) {}
+            recognizer = null;
         }
     }
 
@@ -263,14 +288,18 @@ public class WakeService extends Service implements RecognitionListener {
         String inlineCommand = "";
         if (phrases != null) for (String phrase : phrases) {
             String lower = phrase.toLowerCase(Locale.ROOT);
-            int pos = lower.indexOf("jarvis");
-            if (pos >= 0) {
+            java.util.regex.Matcher wake = java.util.regex.Pattern.compile("(?i)\\\\bjarvis\\\\b").matcher(lower);
+            if (wake.find()) {
                 detected = true;
-                inlineCommand = phrase.substring(pos + "jarvis".length()).trim();
+                inlineCommand = phrase.substring(wake.end()).trim();
                 break;
             }
         }
         if (detected) {
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - lastWakeAt < WAKE_DEBOUNCE_MS) { rearmAfter(1200); return; }
+            lastWakeAt = now;
+            retryDelayMs = 2500;
             if (!inlineCommand.isEmpty()) {
                 sayThenListen(handleCommand(inlineCommand));
             } else {
@@ -283,15 +312,11 @@ public class WakeService extends Service implements RecognitionListener {
     }
 
     @Override public void onError(int error) {
-        // Avoid rapid Google recognizer restarts after silence or transient errors.
-        if (error == SpeechRecognizer.ERROR_NO_MATCH ||
-            error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-            rearmAfter(6000);
-        } else if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
-                   error == SpeechRecognizer.ERROR_CLIENT) {
-            rearmAfter(8000);
-        } else {
+        releaseRecognizer();
+        if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
             rearmAfter(5000);
+        } else {
+            rearmAfter(nextRetryDelay());
         }
     }
     @Override public void onEndOfSpeech() {}
@@ -305,7 +330,7 @@ public class WakeService extends Service implements RecognitionListener {
     @Override public void onDestroy() {
         running = false;
         handler.removeCallbacksAndMessages(null);
-        if (recognizer != null) recognizer.destroy();
+        releaseRecognizer();
         if (tts != null) { tts.stop(); tts.shutdown(); }
         super.onDestroy();
     }
