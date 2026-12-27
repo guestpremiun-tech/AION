@@ -90,7 +90,10 @@ public final class AionSpeechEngine {
     }
 
     public void listenOnce(final Listener listener) {
-        stopAndJoin();
+        if (!stopAndJoin()) {
+            listener.onError("El motor de voz anterior todavía está finalizando.");
+            return;
+        }
         running = true;
         worker = new Thread(new Runnable() {
             @Override public void run() {
@@ -112,7 +115,10 @@ public final class AionSpeechEngine {
     }
 
     public void startWakeLoop(final Listener listener) {
-        stopAndJoin();
+        if (!stopAndJoin()) {
+            listener.onError("El motor de voz anterior todavía está finalizando.");
+            return;
+        }
         running = true;
         worker = new Thread(new Runnable() {
             @Override public void run() {
@@ -239,22 +245,39 @@ public final class AionSpeechEngine {
         if (current != null && current != Thread.currentThread()) current.interrupt();
     }
 
-    private void stopAndJoin() {
+    private boolean stopAndJoin() {
         Thread current = worker;
         stop();
         if (current != null && current != Thread.currentThread()) {
-            try { current.join(3000L); }
-            catch (InterruptedException error) { Thread.currentThread().interrupt(); }
+            try { current.join(5000L); }
+            catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+            return !current.isAlive();
+        }
+        return true;
+    }
+
+    private synchronized void releaseRecognizer() {
+        if (recognizer != null) {
+            recognizer.release();
+            recognizer = null;
         }
     }
 
     public void release() {
-        stopAndJoin();
-        synchronized (this) {
-            if (recognizer != null) {
-                recognizer.release();
-                recognizer = null;
-            }
+        Thread current = worker;
+        if (stopAndJoin()) {
+            releaseRecognizer();
+        } else if (current != null) {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    try { current.join(); }
+                    catch (InterruptedException error) { Thread.currentThread().interrupt(); }
+                    releaseRecognizer();
+                }
+            }, "AION-ASR-release").start();
         }
     }
 }
