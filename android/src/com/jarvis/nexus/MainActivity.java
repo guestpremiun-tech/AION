@@ -20,6 +20,12 @@ import android.os.Handler;
 import android.os.Looper;
 import java.util.ArrayList;
 import org.json.JSONObject;
+import org.json.JSONArray;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.io.FileOutputStream;
@@ -346,6 +352,77 @@ public class MainActivity extends Activity {
     }
 
     private class DeviceInfo {
+    private JSONObject loopbackRequest(String path, String method, String token, JSONObject payload) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL("http://127.0.0.1:8000" + path).openConnection();
+        connection.setRequestMethod(method);
+        connection.setConnectTimeout(6000);
+        connection.setReadTimeout(120000);
+        connection.setRequestProperty("Accept", "application/json");
+        if (token != null) {
+            connection.setRequestProperty("X-Jarvis-Client", "jarvis-web-v2");
+            connection.setRequestProperty("X-Jarvis-Token", token);
+        }
+        if (payload != null) {
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            byte[] bytes = payload.toString().getBytes("UTF-8");
+            try (OutputStream output = connection.getOutputStream()) { output.write(bytes); }
+        }
+        int code = connection.getResponseCode();
+        java.io.InputStream stream = code >= 200 && code < 400
+            ? connection.getInputStream() : connection.getErrorStream();
+        StringBuilder body = new StringBuilder();
+        if (stream != null) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
+                String line;
+                while ((line = reader.readLine()) != null) body.append(line);
+            }
+        }
+        connection.disconnect();
+        JSONObject result = new JSONObject(body.toString());
+        if (code < 200 || code >= 300) {
+            throw new java.io.IOException(result.optString("answer", "Servidor Termux HTTP " + code));
+        }
+        return result;
+    }
+
+    @JavascriptInterface public void askCloudAi(final String prompt, final String historyJson) {
+        if (prompt == null || prompt.trim().isEmpty() || prompt.length() > 4000) {
+            aiEvent("cloud_error", "Mensaje vacío o demasiado largo.");
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    JSONObject session = loopbackRequest("/session", "GET", null, null);
+                    String token = session.getString("token");
+                    JSONArray history = new JSONArray(historyJson == null ? "[]" : historyJson);
+                    JSONObject payload = new JSONObject();
+                    payload.put("message", prompt);
+                    payload.put("history", history);
+                    JSONObject result = loopbackRequest("/chat", "POST", token, payload);
+                    if (result.optBoolean("ok")) aiEvent("cloud_result", result.toString());
+                    else aiEvent("cloud_error", result.optString("answer", "Gemini/OpenAI no respondieron."));
+                } catch (Exception error) {
+                    aiEvent("cloud_error", "Respaldo Termux no disponible: " + error.getClass().getSimpleName());
+                }
+            }
+        }, "AION-Cloud-Fallback").start();
+    }
+
+    @JavascriptInterface public void refreshCloudStatus() {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    JSONObject status = loopbackRequest("/status", "GET", null, null);
+                    aiEvent("cloud_status", status.toString());
+                } catch (Exception error) {
+                    aiEvent("cloud_status_error", "Termux desconectado");
+                }
+            }
+        }, "AION-Cloud-Status").start();
+    }
+
 
         @JavascriptInterface public boolean speakText(final String words) {
             if (!nativeTtsReady || speechEngine == null || words == null || words.trim().isEmpty())
