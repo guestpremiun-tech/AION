@@ -177,7 +177,12 @@ public final class AionVoiceOutput {
         }
     }
 
+    public void stop() {
+        main.post(this::stopPlayer);
+    }
+
     public void release() {
+        if (closed) return;
         closed = true;
         main.post(this::stopPlayer);
         worker.execute(() -> {
