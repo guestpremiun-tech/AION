@@ -307,7 +307,7 @@ public final class NativeHubActivity extends Activity {
             if(h<0||m<0){toast("Hora o minuto incorrectos.");return;}
             Intent i=new Intent(AlarmClock.ACTION_SET_ALARM);
             i.putExtra(AlarmClock.EXTRA_HOUR,h);i.putExtra(AlarmClock.EXTRA_MINUTES,m);
-            i.putExtra(AlarmClock.EXTRA_MESSAGE,"JARVIS NEXUS");
+            i.putExtra(AlarmClock.EXTRA_MESSAGE,"AION");
             i.putExtra(AlarmClock.EXTRA_SKIP_UI,false);startIntent(i);
         });
         EditText seconds=new EditText(this);seconds.setTextColor(WHITE);seconds.setHintTextColor(CYAN);
@@ -581,7 +581,7 @@ public final class NativeHubActivity extends Activity {
     private void aiModule(){nativeChatModule();}
     private void settingsModule(){
         LinearLayout box=module("AJUSTES");
-        button(box,"PROBAR SÍNTESIS DE VOZ",()->say("Sistema de voz JARVIS. Operativo."));
+        button(box,"PROBAR SÍNTESIS DE VOZ",()->say("Sistema de voz AION. Operativo."));
         button(box,"AJUSTES DE VOZ",()->startIntent(new Intent("com.android.settings.TTS_SETTINGS")));
         button(box,"AJUSTES DE PANTALLA",()->openAction("display"));
         button(box,"AJUSTES DE ACCESIBILIDAD",()->openAction("accessibility"));
@@ -589,7 +589,7 @@ public final class NativeHubActivity extends Activity {
     }
     private void copy(String value){
         ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-        if(clipboard!=null)clipboard.setPrimaryClip(ClipData.newPlainText("JARVIS",value));
+        if(clipboard!=null)clipboard.setPrimaryClip(ClipData.newPlainText("AION",value));
         toast("Copiado");
     }
     private void share(String value){
