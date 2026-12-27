@@ -198,12 +198,30 @@ public class MainActivity extends Activity {
             return;
         }
         stopNativeVoice();
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            voiceEvent("error", "No hay un servicio de reconocimiento de voz disponible");
+        if (Build.VERSION.SDK_INT < 31) {
+            voiceEvent("error", "El reconocimiento local requiere Android 12 o superior.");
+            return;
+        }
+        try {
+            java.lang.reflect.Method availableMethod =
+                SpeechRecognizer.class.getMethod(
+                    "isOnDeviceRecognitionAvailable",
+                    android.content.Context.class);
+            Object available = availableMethod.invoke(null, this);
+            if (!Boolean.TRUE.equals(available)) {
+                voiceEvent("error", "No hay un motor de reconocimiento en el dispositivo. No se usará reconocimiento en la nube.");
+                return;
+            }
+            java.lang.reflect.Method createMethod =
+                SpeechRecognizer.class.getMethod(
+                    "createOnDeviceSpeechRecognizer",
+                    android.content.Context.class);
+            voiceRecognizer = (SpeechRecognizer) createMethod.invoke(null, this);
+        } catch (Exception unavailable) {
+            voiceEvent("error", "No se pudo iniciar el reconocimiento local del dispositivo.");
             return;
         }
         voiceActive = true;
-        voiceRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
         voiceRecognizer.setRecognitionListener(new RecognitionListener() {
             @Override public void onReadyForSpeech(Bundle params) { voiceEvent("ready", "Escuchando..."); }
             @Override public void onBeginningOfSpeech() {}
@@ -232,6 +250,7 @@ public class MainActivity extends Activity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-PY");
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
         intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
         try {
             voiceRecognizer.startListening(intent);
             voiceEvent("starting", "");
