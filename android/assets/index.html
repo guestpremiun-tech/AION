@@ -1069,6 +1069,54 @@ function importQwenModel() {
 }
 /* Callback from the optional in-process llama.cpp engine. */
 window.jarvisNativeAiEvent = function(type, value) {
+    if (type === "cloud_status") {
+        try {
+            const data = JSON.parse(value);
+            document.getElementById("serverStatus").textContent = data.scanning ? "ESCANEANDO" : "TERMUX ONLINE";
+            document.getElementById("serverStatus").className = data.scanning ? "pending" : "online";
+            document.getElementById("lastScan").textContent = "Último escaneo: " + (data.last_scan || "Pendiente");
+            renderProviderStatus("Gemini",data.gemini,"geminiStatus","geminiModels");
+            renderProviderStatus("OpenAI",data.openai,"openaiStatus","openaiModels");
+        } catch (error) { document.getElementById("serverStatus").textContent = "ESTADO INVÁLIDO"; }
+        return;
+    }
+    if (type === "cloud_status_error") {
+        document.getElementById("serverStatus").textContent = "SOLO MODO LOCAL";
+        document.getElementById("serverStatus").className = "pending";
+        document.getElementById("lastScan").textContent = "Último escaneo: Termux desconectado";
+        renderProviderStatus("Gemini",{},"geminiStatus","geminiModels");
+        renderProviderStatus("OpenAI",{},"openaiStatus","openaiModels");
+        return;
+    }
+    if (type === "cloud_result") {
+        try {
+            const data = JSON.parse(value);
+            if (!data.ok) throw new Error(data.answer || "El proveedor no respondió.");
+            const answer = data.answer || "Respuesta vacía.";
+            history.push({role:"assistant",content:answer});
+            if (history.length > 20) history = history.slice(-20);
+            addMessage(answer,"jarvis");
+            document.getElementById("provider").textContent = data.provider || "Gemini/OpenAI";
+            document.getElementById("model").textContent = "Modelo: " + (data.model || "automático");
+            message.textContent = "Respuesta recibida mediante respaldo.";
+            pendingNativePrompt = null;
+            nativeFallbackBusy = false;
+            setBusy(false);
+            if (speakingEnabled) speak(answer);
+            else if (continuousMode) scheduleListening();
+        } catch (error) {
+            window.jarvisNativeAiEvent("cloud_error",error.message);
+        }
+        return;
+    }
+    if (type === "cloud_error") {
+        pendingNativePrompt = null;
+        nativeFallbackBusy = false;
+        addMessage("Qwen no pudo responder y el respaldo tampoco está disponible: " + (value || "error desconocido"),"jarvis");
+        message.textContent = "Comprueba el servidor Termux y las claves de Gemini/OpenAI.";
+        setBusy(false);
+        return;
+    }
     if (type === "action") {
         message.textContent = value;
         document.getElementById("deckStatus").textContent = value;
@@ -1085,6 +1133,7 @@ window.jarvisNativeAiEvent = function(type, value) {
     }
     if (type === "result") {
         pendingNativePrompt = null;
+        nativeFallbackBusy = false;
         const answer = value || "No se obtuvo respuesta del modelo.";
         history.push({role:"assistant",content:answer});
         if (history.length > 20) history = history.slice(-20);
@@ -1095,8 +1144,9 @@ window.jarvisNativeAiEvent = function(type, value) {
         setBusy(false);
         if (speakingEnabled) speak(answer);
         else if (continuousMode) scheduleListening();
-    } else {
-        if (pendingNativePrompt) { fallbackNativeToServer(value || "Motor local no disponible."); return; }
+    } else if (pendingNativePrompt) {
+        fallbackNativeToServer(value || "Motor local no disponible.");
+    } else if (type === "error") {
         addMessage(value || "Motor de IA no disponible.","jarvis");
         setBusy(false);
         message.textContent = "Comprueba el motor y modelo integrados.";
@@ -1105,37 +1155,19 @@ window.jarvisNativeAiEvent = function(type, value) {
 
 let pendingNativePrompt = null;
 let nativeFallbackBusy = false;
-async function fallbackNativeToServer(reason) {
+function fallbackNativeToServer(reason) {
     const prompt = pendingNativePrompt;
     if (!prompt || nativeFallbackBusy) return;
     nativeFallbackBusy = true;
-    message.textContent = "Qwen no está disponible. Probando Gemini/OpenAI por Termux...";
-    try {
-        const token = await getLocalSessionToken();
-        const response = await fetch(API_URL + "/chat", {
-            method: "POST",
-            headers: {"Content-Type":"application/json","X-Jarvis-Client":"jarvis-web-v2","X-Jarvis-Token":token},
-            body: JSON.stringify({message:prompt,history:history.slice(0,-1)})
-        });
-        const data = await response.json();
-        if (!response.ok || !data.ok) throw new Error(data.answer || "Servidor de respaldo no disponible.");
-        const answer = data.answer || "El proveedor no devolvió respuesta.";
-        history.push({role:"assistant",content:answer});
-        if (history.length > 20) history = history.slice(-20);
-        addMessage(answer,"jarvis");
-        document.getElementById("provider").textContent = data.provider || "Respaldo";
-        document.getElementById("model").textContent = "Modelo: " + (data.model || "automático");
-        message.textContent = "Respuesta recibida mediante respaldo en la nube.";
-        if (speakingEnabled) speak(answer);
-        else if (continuousMode) scheduleListening();
-    } catch (error) {
-        addMessage("Qwen falló (" + (reason || "sin detalle") + "). Gemini/OpenAI tampoco respondieron: " + error.message,"jarvis");
-        message.textContent = "Sin motor disponible. Inicia el servidor Termux y revisa las claves .env.";
-    } finally {
-        pendingNativePrompt = null;
-        nativeFallbackBusy = false;
-        setBusy(false);
+    message.textContent = "Qwen no está disponible. Solicitando respaldo Gemini/OpenAI a Termux...";
+    if (window.JarvisDevice && typeof window.JarvisDevice.askCloudAi === "function") {
+        window.JarvisDevice.askCloudAi(prompt,JSON.stringify(history.slice(0,-1)));
+        return;
     }
+    pendingNativePrompt = null;
+    nativeFallbackBusy = false;
+    addMessage("Qwen falló (" + (reason || "sin detalle") + "). Esta versión no tiene el puente de respaldo Termux.","jarvis");
+    setBusy(false);
 }
 
 /* ENVIAR MENSAJE */
@@ -1673,22 +1705,7 @@ async function updateNativeModelStatus() {
     document.getElementById("provider").textContent = installed && engine ? "Qwen local (Android)" : "ESPERANDO";
     document.getElementById("model").textContent = installed ? "Modelo: Qwen GGUF" : "Modelo: pendiente";
     document.getElementById("systemStatus").textContent = "● AION ARM64";
-    try {
-        const response = await fetch(API_URL + "/status", {method:"GET",cache:"no-store"});
-        if (!response.ok) throw new Error("Termux no disponible");
-        const data = await response.json();
-        document.getElementById("serverStatus").textContent = data.scanning ? "ESCANEANDO" : "TERMUX ONLINE";
-        document.getElementById("serverStatus").className = data.scanning ? "pending" : "online";
-        document.getElementById("lastScan").textContent = "Último escaneo: " + (data.last_scan || "Pendiente");
-        renderProviderStatus("Gemini",data.gemini,"geminiStatus","geminiModels");
-        renderProviderStatus("OpenAI",data.openai,"openaiStatus","openaiModels");
-    } catch (error) {
-        document.getElementById("serverStatus").textContent = "SOLO MODO LOCAL";
-        document.getElementById("serverStatus").className = "pending";
-        document.getElementById("lastScan").textContent = "Último escaneo: Termux desconectado";
-        renderProviderStatus("Gemini",{},"geminiStatus","geminiModels");
-        renderProviderStatus("OpenAI",{},"openaiStatus","openaiModels");
-    }
+    if (typeof device.refreshCloudStatus === "function") device.refreshCloudStatus();
 }
 if (window.JarvisDevice && typeof window.JarvisDevice.importNativeModel === "function") {
     updateNativeModelStatus();
