@@ -80,3 +80,26 @@ Edita `android/assets/index.html` para la interfaz, `android/src/com/jarvis/nexu
 No publiques `.env`, tokens, contraseñas, claves privadas, keystores ni modelos sin verificar sus licencias. **Este repositorio todavía no incluye una licencia de código abierto explícita**: antes de anunciarlo como open source hay que elegir y agregar un archivo `LICENSE` y revisar las licencias de las dependencias.
 
 Contribuciones y mejoras son bienvenidas cuando el proyecto esté listo para colaboración.
+
+
+## AION Android — voz local y conexiones
+
+La rama `rebirth/aion-voice-engine` incorpora una ruta de reconocimiento de voz local basada en **sherpa-onnx 2.0.4** y el modelo **Moonshine español cuantizado**. El audio se captura con `AudioRecord` y se procesa en el dispositivo; el código Android ya no invoca `SpeechRecognizer` ni depende del servicio de voz de Google para dictado o activación.
+
+- Reconocimiento de frases en español con procesamiento local.
+- Activación por transcripción que comienza con «AION» o «AYON», seguida de la orden; si solo se dice la palabra de activación, AION solicita la orden siguiente.
+- Segmentación local por nivel de audio y silencio. No es un modelo KWS dedicado entrenado para «AION»: la detección depende de que Moonshine transcriba correctamente esa palabra. Debe probarse con diferentes voces, ruido y acentos antes de considerarla fiable.
+- El modelo ASR y las bibliotecas nativas se descargan en Termux con `bash scripts/prepare-aion-voice.sh`; no se guardan binarios grandes en Git.
+- La compilación ARM64 empaqueta únicamente `arm64-v8a`, sherpa-onnx, el modelo español, llama.cpp y Qwen. El APK resultante será considerablemente más grande por incluir los dos modelos locales.
+
+### Gemini y OpenAI desde la APK
+
+El chat intenta Qwen local primero. Si el motor o el modelo local fallan, la APK puede llamar al servidor Termux en `127.0.0.1:8000`; ese servidor conserva las claves en `.env` y prueba Gemini y después OpenAI. Para usar el respaldo, el servidor Termux debe estar encendido y las claves deben ser válidas. Las claves no se incluyen en el APK.
+
+### Aplicaciones Google y Android
+
+AION incorpora accesos para abrir Gmail, Drive, Calendar, Maps y Fotos, además de YouTube, WhatsApp, Chrome y Spotify. Son accesos a las aplicaciones instaladas mediante intents de Android; **no equivalen a una conexión OAuth ni conceden acceso al contenido de una cuenta**. Para leer o modificar correo, archivos o eventos mediante las APIs de Google aún hace falta configurar un cliente OAuth, solicitar consentimiento y definir permisos concretos.
+
+### Estado de validación de esta rama
+
+La integración de código y el empaquetado están en desarrollo. No se debe considerar esta rama como APK verificada hasta completar una compilación ARM64 real y probar micrófono, detección «AION», consumo de RAM/batería, Qwen offline, respaldo cloud y apertura de aplicaciones en un dispositivo físico.
