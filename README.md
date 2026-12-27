@@ -7,7 +7,7 @@ Las siguientes verificaciones fueron **confirmadas por el desarrollador en su di
 | APK instalada y ejecutable | Confirmado por el desarrollador |
 | Interfaz futurista y controles | Confirmado por el desarrollador |
 | Abrir aplicaciones (al menos YouTube) | Confirmado por el desarrollador |
-| Crear alarma desde JARVIS, con etiqueta «JARVIS NEXUS» y confirmación de Android | Confirmado por el desarrollador |
+| Crear alarma desde JARVIS, con etiqueta «AION» y confirmación de Android | Confirmado por el desarrollador |
 | Qwen responde sin Wi-Fi ni datos móviles | Confirmado por el desarrollador |
 | Pruebas de estabilidad en el teléfono | Realizadas satisfactoriamente por el desarrollador; alcance no documentado |
 | Instrucciones de compilación | Preparadas y probadas por el desarrollador |
@@ -18,7 +18,7 @@ Las siguientes verificaciones fueron **confirmadas por el desarrollador en su di
 
 **Preparación para publicación:** candidato a beta de código abierto, condicionado a completar la licencia, las atribuciones y la revisión de secretos. El repositorio permanece privado hasta autorización explícita para cambiar su visibilidad.
 
-# JARVIS NEXUS
+# AION
 
 Asistente Android experimental con interfaz HTML/CSS/JavaScript, integración Java (WebView y funciones del teléfono) y motor de IA local C++/llama.cpp mediante JNI. El modelo GGUF puede empaquetarse automáticamente en la APK si existe `models/jarvis-qwen-0.5b-q4.gguf` al compilar; de lo contrario, se admite importación manual.
 
@@ -26,7 +26,7 @@ Asistente Android experimental con interfaz HTML/CSS/JavaScript, integración Ja
 
 ## Empieza aquí
 
-**[Guía completa para principiantes: aprender, compilar en Termux o PC y personalizar JARVIS](docs/GUIA-DE-COMPILACION.md)**
+**[Guía completa para principiantes: aprender, compilar en Termux o PC y personalizar AION](docs/GUIA-DE-COMPILACION.md)**
 
 ### Tecnologías
 
