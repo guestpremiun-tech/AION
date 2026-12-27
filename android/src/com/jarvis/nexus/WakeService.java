@@ -117,8 +117,31 @@ public class WakeService extends Service implements RecognitionListener {
         }
         try {
             releaseRecognizer();
-            if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
-                recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+            // Usar reflexión para mantener compatibilidad con SDK antiguos.
+            // Los métodos de reconocimiento local existen desde Android 12 (API 31).
+            boolean onDeviceAvailable = false;
+            if (Build.VERSION.SDK_INT >= 31) {
+                try {
+                    java.lang.reflect.Method availableMethod =
+                        SpeechRecognizer.class.getMethod(
+                            "isOnDeviceRecognitionAvailable",
+                            android.content.Context.class);
+                    Object available = availableMethod.invoke(null, this);
+                    onDeviceAvailable = Boolean.TRUE.equals(available);
+                } catch (Exception ignored) {
+                    onDeviceAvailable = false;
+                }
+            }
+            if (onDeviceAvailable) {
+                try {
+                    java.lang.reflect.Method createMethod =
+                        SpeechRecognizer.class.getMethod(
+                            "createOnDeviceSpeechRecognizer",
+                            android.content.Context.class);
+                    recognizer = (SpeechRecognizer) createMethod.invoke(null, this);
+                } catch (Exception ignored) {
+                    recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+                }
             } else {
                 recognizer = SpeechRecognizer.createSpeechRecognizer(this);
             }
