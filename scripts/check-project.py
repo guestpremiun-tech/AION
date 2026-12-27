@@ -57,6 +57,11 @@ def check_manifest() -> None:
 
 
 def check_javascript() -> None:
+    for html_path in ("app/index.html", "android/assets/index.html"):
+        html_source = read(html_path)
+        check("webkitSpeechRecognition" not in html_source and
+              "window.SpeechRecognition" not in html_source,
+              "Sin Web Speech externo en " + html_path)
     for relative in ("android/src/com/jarvis/nexus/MainActivity.java",
                      "android/src/com/jarvis/nexus/NativeHubActivity.java",
                      "android/src/com/jarvis/nexus/WakeService.java"):
