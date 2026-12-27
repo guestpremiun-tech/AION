@@ -410,7 +410,13 @@ public class MainActivity extends Activity {
                 "com.google.android.youtube",
                 "com.whatsapp",
                 "com.android.chrome",
-                "com.spotify.music"
+                "com.spotify.music",
+                "com.google.android.gm",
+                "com.google.android.apps.docs",
+                "com.google.android.calendar",
+                "com.google.android.apps.maps",
+                "com.google.android.apps.photos",
+                "com.google.android.apps.tachyon"
             };
             boolean permitted = false;
             for (String name : allowed) {
