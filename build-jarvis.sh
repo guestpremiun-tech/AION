@@ -50,7 +50,7 @@ echo "[2/7] Generando DEX..."
 (cd "$OUT/classes" && jar cf "$OUT/jarvis-classes.jar" .)
 # Usar D8 8.6.17: la version D8 3.3.20-dev de Termux falla con MainActivity$1.class.
 java -Xmx512m -cp "$ROOT/tools/r8.jar" com.android.tools.r8.D8 \
-  --lib "$SDK" --min-api 26 --output "$OUT/dex" "$OUT/jarvis-classes.jar"
+  --lib "$SDK" --min-api 26 --output "$OUT/dex" "$OUT/jarvis-classes.jar" "$SHERPA_DIR/classes.jar"
 test -s "$OUT/dex/classes.dex"
 
 echo "[3/7] Empaquetando interfaz, Qwen y Moonshine español..."
@@ -87,6 +87,7 @@ SIGNED="$OUT/JARVIS-NEXUS-NATIVE.candidate.apk"
 apksigner sign --ks "$KEY" --ks-key-alias jarvis --out "$SIGNED" "$OUT/jarvis-aligned.apk"
 apksigner verify --verbose "$SIGNED"
 zipalign -c -p 4 "$SIGNED"
+echo "[6/7] Verificando firma, contenido y ABI..."
 unzip -Z1 "$SIGNED" > "$OUT/jarvis-entries.txt"
 grep -Fqx 'assets/index.html' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin interfaz"; exit 1; }
 grep -Fqx 'classes.dex' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin DEX"; exit 1; }
@@ -107,6 +108,6 @@ mv -f "$SIGNED" "$APK"
 echo "[7/7] APK terminada:"
 ls -lh "$APK"
 echo "Para copiarla a Descargas:"
-echo 'cp build/JARVIS-NEXUS-NATIVE.apk ~/storage/downloads/'
+echo 'cp build/AION-ARM64.apk ~/storage/downloads/'
 echo "Motor de voz local sherpa-onnx/Moonshine español incluido; ABI ARM64 exclusiva."
 echo "Nota: firma y contenido verificados; falta prueba real de voz, Qwen y cloud en Android."
