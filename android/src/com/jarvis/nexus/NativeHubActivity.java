@@ -39,8 +39,6 @@ import android.provider.AlarmClock;
 import android.provider.CalendarContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
-import android.speech.RecognizerIntent;
-import android.speech.tts.TextToSpeech;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -58,6 +56,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * Pantalla de inicio 100% nativa, sin WebView. El reactor se rasteriza en C.
@@ -67,7 +67,7 @@ import java.util.Locale;
 public final class NativeHubActivity extends Activity {
     private static final int BG=Color.rgb(5,11,19), PANEL=Color.rgb(14,29,41);
     private static final int WHITE=Color.rgb(215,237,244), CYAN=Color.rgb(109,209,231);
-    private static final int VOICE_REQUEST=3001, CAMERA_REQUEST=3002, GGUF_PICK_REQUEST=3003;
+    private static final int VOICE_REQUEST=3001, CAMERA_REQUEST=3002, GGUF_PICK_REQUEST=3003, WAKE_PERMISSION_REQUEST=3004;
     private static final long MAX_GGUF_BYTES=1024L*1024L*1024L;
     private final ExecutorService inferenceQueue=Executors.newSingleThreadExecutor();
     private final AtomicBoolean aiBusy=new AtomicBoolean(false);
@@ -86,8 +86,9 @@ public final class NativeHubActivity extends Activity {
     public static native void nativePixels(int[] pixels,int width,int height,float t);
 
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private TextToSpeech tts;
-    private boolean voiceReady=false,torch=false;
+    private AionVoiceOutput voiceOutput;
+    private AionSpeechEngine localSpeechEngine;
+    private boolean torch=false;
     private String torchId=null;
     private View home;
     private String currentModule=null;
@@ -100,18 +101,13 @@ public final class NativeHubActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        tts=new TextToSpeech(this,status->{
-            if(status!=TextToSpeech.SUCCESS || tts==null)return;
-            for(Locale locale:new Locale[]{new Locale("es","PY"),new Locale("es","MX"),new Locale("es","ES")}){
-                if(tts.isLanguageAvailable(locale)>=TextToSpeech.LANG_AVAILABLE &&
-                   tts.setLanguage(locale)>=TextToSpeech.LANG_AVAILABLE){voiceReady=true;break;}
-            }
-        });
+        voiceOutput=new AionVoiceOutput(this);
         showHome();
     }
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        if(tts!=null){tts.stop();tts.shutdown();}
+        if(voiceOutput!=null){voiceOutput.release();voiceOutput=null;}
+        if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
         inferenceQueue.execute(()->{
             if(qwenLoaded) {
                 try{ MainActivity.nativeUnloadModel(); }
@@ -131,7 +127,7 @@ public final class NativeHubActivity extends Activity {
         currentModule=null;
         home=new CoreView(this);
         setContentView(home);
-        home.setContentDescription("Núcleo de JARVIS con ocho funciones alrededor. Toca un acceso para abrirlo.");
+        home.setContentDescription("Núcleo de AION con ocho funciones alrededor. Toca un acceso para abrirlo.");
     }
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
     private TextView text(String value,int size,int color) {
@@ -158,7 +154,7 @@ public final class NativeHubActivity extends Activity {
         scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
         LinearLayout box=layout();scroll.addView(box);setContentView(scroll);
         button(box,"‹ REGRESAR AL NÚCLEO",this::showHome);
-        box.addView(text("NEXUS  /  "+title,22,CYAN));
+        box.addView(text("AION  /  "+title,22,CYAN));
         return box;
     }
     private void open(int item){
@@ -176,23 +172,90 @@ public final class NativeHubActivity extends Activity {
     private void startIntent(Intent intent){
         try{startActivity(intent);}catch(Exception e){toast("No hay una aplicación compatible.");}
     }
+    private void openPackage(String packageName){
+        try{
+            Intent launch=getPackageManager().getLaunchIntentForPackage(packageName);
+            if(launch==null){toast("Esa aplicación no está instalada.");return;}
+            startActivity(launch);
+        }catch(Exception error){toast("Android no pudo abrir la aplicación.");}
+    }
     private void voiceModule(){
-        LinearLayout box=module("HABLAR");
-        box.addView(text("Reconocimiento de voz Android y respuesta sintetizada; la voz necesita un servicio de Android.",13,WHITE));
-        button(box,"DICTAR COMANDO",()->{
-            Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"es-PY");
-            i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Habla con JARVIS");
-            try{startActivityForResult(i,VOICE_REQUEST);}catch(Exception e){toast("Reconocimiento no disponible.");}
+        LinearLayout box=module("VOZ LOCAL AION");
+        box.addView(text("Reconocimiento español local con sherpa-onnx y Moonshine. El audio se procesa en el dispositivo y no se envía a servicios externos.",13,WHITE));
+        button(box,"DICTAR ORDEN (LOCAL)",this::listenLocalOnce);
+        button(box,"ACTIVAR ESCUCHA CONTINUA «AION»",this::startWakeListening);
+        button(box,"DETENER ESCUCHA CONTINUA",this::stopWakeListening);
+        button(box,"PROBAR VOZ SINTETIZADA",()->say("Soy AION. El núcleo nativo está preparado."));
+        button(box,"ABRIR CHAT QWEN / GEMINI / OPENAI",this::nativeChatModule);
+
+    }
+
+    private void releaseQwenForVoice(final Runnable action){
+        if(!qwenLoaded){action.run();return;}
+        inferenceQueue.execute(()->{
+            try{MainActivity.nativeUnloadModel();}catch(Throwable ignored){}
+            qwenLoaded=false;
+            runOnUiThread(action);
         });
-        button(box,"PROBAR VOZ SINTETIZADA",()->say("JARVIS NEXUS. Núcleo nativo en funcionamiento."));
-        button(box,"ABRIR CHAT QWEN NATIVO",this::nativeChatModule);
-        button(box,"CONFIGURAR VOZ ANDROID",()->startIntent(new Intent("com.android.settings.TTS_SETTINGS")));
+    }
+
+    private void listenLocalOnce(){
+        if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},VOICE_REQUEST);return;
+        }
+        stopService(new Intent(this,WakeService.class));
+        releaseQwenForVoice(()->{
+            if(localSpeechEngine==null)localSpeechEngine=new AionSpeechEngine(this);
+            toast("Cargando motor local español...");
+            localSpeechEngine.listenOnce(new AionSpeechEngine.Listener(){
+                @Override public void onReady(){runOnUiThread(()->toast("Habla ahora. El audio se procesa en el dispositivo."));}
+                @Override public void onResult(String spoken){runOnUiThread(()->{
+                    showVoiceResult(spoken);
+                    if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
+                });}
+                @Override public void onWake(){}
+                @Override public void onCommand(String spoken){onResult(spoken);}
+                @Override public void onError(String detail){runOnUiThread(()->{
+                    toast(detail);
+                    if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
+                });}
+            });
+        });
+    }
+
+    private void showVoiceResult(String spoken){
+        if(spoken==null||spoken.trim().isEmpty())return;
+        new AlertDialog.Builder(this).setTitle("AION · transcripción local")
+            .setMessage(spoken).setPositiveButton("ENVIAR AL CHAT",(d,w)->{
+                nativeChatModule();if(chatInput!=null)chatInput.setText(spoken);
+            }).setNeutralButton("COPIAR",(d,w)->copy(spoken))
+            .setNegativeButton("CERRAR",null).show();
+    }
+
+    private void startWakeListening(){
+        if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},WAKE_PERMISSION_REQUEST);return;
+        }
+        if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
+        releaseQwenForVoice(()->{
+            Intent service=new Intent(this,WakeService.class);
+            try{
+                if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
+                toast("Escucha local AION activada. Di «AION» y luego tu orden.");
+            }catch(Exception error){toast("Android no permitió iniciar la escucha continua.");}
+        });
+    }
+    private void stopWakeListening(){
+        stopService(new Intent(this,WakeService.class));
+        toast("Escucha continua detenida.");
     }
     private void say(String phrase){
-        if(!voiceReady){toast("Instalá una voz española desde los ajustes de Android.");return;}
-        tts.speak(phrase,TextToSpeech.QUEUE_FLUSH,null,"nexus-native");
+        if(voiceOutput==null){toast("AION VOICE no está disponible.");return;}
+        voiceOutput.speak(phrase,new AionVoiceOutput.Listener(){
+            @Override public void onStarted(){}
+            @Override public void onFinished(){}
+            @Override public void onError(String detail){runOnUiThread(()->toast("AION VOICE: "+detail));}
+        });
     }
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
@@ -200,24 +263,7 @@ public final class NativeHubActivity extends Activity {
             if(result==RESULT_OK && data!=null)importQwen(data.getData());
             return;
         }
-        if(code!=VOICE_REQUEST || result!=RESULT_OK || data==null)return;
-        ArrayList<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if(words==null || words.isEmpty())return;
-        String spoken=words.get(0), lower=spoken.toLowerCase(Locale.ROOT);
-        toast("Escuchado: "+spoken);
-        if(lower.contains("alarma"))alarmModule();
-        else if(lower.contains("aplicaci")||lower.contains("apps"))appsModule();
-        else if(lower.contains("batería")||lower.contains("bateria")){systemModule();say("Mostrando estado del dispositivo.");}
-        else if(lower.contains("linterna")){toolsModule();toggleTorch();}
-        else if(lower.contains("calculadora"))openAction("calculator");
-        else if(lower.contains("cámara")||lower.contains("camara"))openAction("camera");
-        else if(lower.contains("ajustes"))settingsModule();
-        else {
-            new AlertDialog.Builder(this).setTitle("Transcripción")
-                .setMessage(spoken).setPositiveButton("Copiar", (d,w)->copy(spoken))
-                .setNeutralButton("Chat", (d,w)->{nativeChatModule();if(chatInput!=null)chatInput.setText(spoken);})
-                .setNegativeButton("Cerrar",null).show();
-        }
+
     }
     private List<ResolveInfo> launchers(){
         Intent query=new Intent(Intent.ACTION_MAIN);query.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -228,7 +274,12 @@ public final class NativeHubActivity extends Activity {
     }
     private void appsModule(){
         LinearLayout box=module("APLICACIONES");
-        box.addView(text("Aplicaciones visibles en el lanzador de Android. Buscador y desplazamiento nativos.",12,WHITE));
+        box.addView(text("Aplicaciones instaladas y accesos de Google Workspace.",12,WHITE));
+        button(box,"GMAIL",()->openPackage("com.google.android.gm"));
+        button(box,"GOOGLE DRIVE",()->openPackage("com.google.android.apps.docs"));
+        button(box,"GOOGLE CALENDAR",()->openPackage("com.google.android.calendar"));
+        button(box,"GOOGLE MAPS",()->openPackage("com.google.android.apps.maps"));
+        button(box,"GOOGLE FOTOS",()->openPackage("com.google.android.apps.photos"));
         EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(WHITE);
         search.setHintTextColor(CYAN);search.setHint("Buscar una aplicación");
         box.addView(search,new LinearLayout.LayoutParams(-1,dp(50)));
@@ -273,7 +324,7 @@ public final class NativeHubActivity extends Activity {
             if(h<0||m<0){toast("Hora o minuto incorrectos.");return;}
             Intent i=new Intent(AlarmClock.ACTION_SET_ALARM);
             i.putExtra(AlarmClock.EXTRA_HOUR,h);i.putExtra(AlarmClock.EXTRA_MINUTES,m);
-            i.putExtra(AlarmClock.EXTRA_MESSAGE,"JARVIS NEXUS");
+            i.putExtra(AlarmClock.EXTRA_MESSAGE,"AION");
             i.putExtra(AlarmClock.EXTRA_SKIP_UI,false);startIntent(i);
         });
         EditText seconds=new EditText(this);seconds.setTextColor(WHITE);seconds.setHintTextColor(CYAN);
@@ -341,8 +392,16 @@ public final class NativeHubActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int request,String[] perms,int[] result){
         super.onRequestPermissionsResult(request,perms,result);
-        if(request==CAMERA_REQUEST && result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED)
-            toggleTorch();
+        if(request==CAMERA_REQUEST && result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED){toggleTorch();return;}
+        if(request==VOICE_REQUEST){
+            if(result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED)listenLocalOnce();
+            else toast("Permiso de micrófono denegado.");
+            return;
+        }
+        if(request==WAKE_PERMISSION_REQUEST){
+            if(result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED)startWakeListening();
+            else toast("Permiso de micrófono denegado.");
+        }
     }
     private void changeVolume(int direction){
         AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);if(audio==null)return;
@@ -373,9 +432,21 @@ public final class NativeHubActivity extends Activity {
             "Almacenamiento libre: "+storage.getUsableSpace()/1048576L+" MB",
             "Encendido hace: "+SystemClock.elapsedRealtime()/3600000L+" horas",
             "Motor gráfico C: "+(C_RENDERER?"C / JNI activo":"Modo de respaldo Java"),
-            "Voz Android: "+(voiceReady?"Lista":"No disponible o iniciándose")
+            "AION VOICE: "+"síntesis local bajo demanda"
         };
         for(String row:info)box.addView(text(row,14,WHITE));
+        button(box,"COMPROBAR GEMINI / OPENAI",()->{
+            new Thread(()->{
+                String summary;
+                try{
+                    JSONObject status=AionCloudClient.status();
+                    summary="Termux conectado. Gemini: "+status.optJSONObject("gemini")+
+                        " | OpenAI: "+status.optJSONObject("openai");
+                }catch(Exception error){summary="Termux desconectado. Inicia el servidor para usar Gemini/OpenAI.";}
+                final String result=summary;runOnUiThread(()->new AlertDialog.Builder(this)
+                    .setTitle("Conexiones AION").setMessage(result).setPositiveButton("OK",null).show());
+            },"AION-Cloud-Check").start();
+        });
         button(box,"ACTUALIZAR INFORMACIÓN",this::systemModule);
     }
     private File storedModel() {
@@ -416,15 +487,17 @@ public final class NativeHubActivity extends Activity {
         if(chatLog!=null)chatLog.setText(nativeTranscript.toString());
     }
     private void nativeChatModule() {
-        LinearLayout box=module("CHAT NATIVO / QWEN");
-        box.addView(text("Chat Android sin HTML. El motor Qwen necesita libjarvis_llama.so y un modelo GGUF válido.",13,WHITE));
+        stopWakeListening();
+        if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
+        LinearLayout box=module("CHAT NATIVO / AION");
+        box.addView(text("Qwen local primero. Si no está disponible, AION intenta Gemini y OpenAI a través del servidor Termux.",13,WHITE));
         ScrollView scroller=new ScrollView(this);
-        chatLog=text(nativeTranscript.length()==0?"JARVIS LISTO PARA CONSULTAS.\n":nativeTranscript.toString(),14,WHITE);
+        chatLog=text(nativeTranscript.length()==0?"AION LISTO PARA CONSULTAS.\n":nativeTranscript.toString(),14,WHITE);
         scroller.setFillViewport(false);
         scroller.addView(chatLog);
         box.addView(scroller,new LinearLayout.LayoutParams(-1,dp(260)));
         chatInput=new EditText(this);
-        chatInput.setHint("Escribí un mensaje a Qwen...");
+        chatInput.setHint("Escribí un mensaje a AION...");
         chatInput.setHintTextColor(CYAN);
         chatInput.setTextColor(WHITE);
         chatInput.setMaxLines(5);
@@ -440,15 +513,39 @@ public final class NativeHubActivity extends Activity {
         button(box,"DICTAR COMANDO",this::voiceModule);
         if(!ggufValid(storedModel()))box.addView(text("No hay un modelo importado. Si tu APK no lo incluye, importá un GGUF.",12,CYAN));
     }
+    private JSONArray cloudHistory(){
+        ArrayList<JSONObject> turns=new ArrayList<>();
+        String[] blocks=nativeTranscript.toString().split("\\n\\n");
+        for(String block:blocks){
+            try{
+                if(block.startsWith("TÚ: ")){
+                    JSONObject item=new JSONObject();
+                    item.put("role","user");item.put("content",block.substring(4).trim());
+                    turns.add(item);
+                }else if(block.startsWith("AION: ") && !block.startsWith("AION: procesando")){
+                    JSONObject item=new JSONObject();
+                    item.put("role","assistant");item.put("content",block.substring(6).trim());
+                    turns.add(item);
+                }
+            }catch(Exception ignored){}
+        }
+        if(!turns.isEmpty() && "user".equals(turns.get(turns.size()-1).optString("role")))
+            turns.remove(turns.size()-1);
+        JSONArray result=new JSONArray();
+        int start=Math.max(0,turns.size()-20);
+        for(int i=start;i<turns.size();i++)result.put(turns.get(i));
+        return result;
+    }
+
     private void sendNativeChat(ScrollView scroller) {
         if(chatInput==null)return;
         String prompt=chatInput.getText().toString().trim();
         if(prompt.isEmpty())return;
         if(prompt.length()>1600){toast("Máximo 1600 caracteres por mensaje.");return;}
-        if(!aiBusy.compareAndSet(false,true)){toast("Qwen todavía está procesando.");return;}
+        if(!aiBusy.compareAndSet(false,true)){toast("AION todavía está procesando.");return;}
         chatInput.setText("");
         appendChat("TÚ: "+prompt);
-        appendChat("JARVIS: procesando...");
+        appendChat("AION: procesando...");
         inferenceQueue.execute(()->{
             String response;
             try{
@@ -459,17 +556,26 @@ public final class NativeHubActivity extends Activity {
                     qwenLoaded=true;
                 }
                 response=MainActivity.nativeGenerate(prompt,192);
-                if(response==null||response.trim().isEmpty())response="Qwen no produjo respuesta.";
-            }catch(Throwable error){
-                response="Motor Qwen no disponible: "+error.getClass().getSimpleName()+
-                    ". Comprobá la biblioteca JNI y el modelo GGUF.";
+                if(response==null||response.trim().isEmpty())throw new IllegalStateException("Qwen devolvió una respuesta vacía.");
+            }catch(Throwable localError){
+                try{
+                    JSONObject cloud=AionCloudClient.ask(prompt,cloudHistory());
+                    if(!cloud.optBoolean("ok"))throw new IllegalStateException(cloud.optString("answer","Sin proveedor cloud."));
+                    response=cloud.optString("answer","Respuesta vacía.")+
+                        "\n\n[Respaldo: "+cloud.optString("provider","Gemini/OpenAI")+
+                        " · "+cloud.optString("model","automático")+"]";
+                }catch(Throwable cloudError){
+                    response="Qwen local falló ("+localError.getClass().getSimpleName()+
+                        ") y el respaldo Gemini/OpenAI no respondió ("+cloudError.getClass().getSimpleName()+
+                        "). Inicia el servidor Termux y revisa las claves .env.";
+                }
             }
             final String answer=response;
             runOnUiThread(()->{
-                String marker="JARVIS: procesando...\n\n";
+                String marker="AION: procesando...\n\n";
                 int at=nativeTranscript.lastIndexOf(marker);
-                if(at>=0)nativeTranscript.replace(at,at+marker.length(),"JARVIS: "+answer+"\n\n");
-                else nativeTranscript.append("JARVIS: ").append(answer).append("\n\n");
+                if(at>=0)nativeTranscript.replace(at,at+marker.length(),"AION: "+answer+"\n\n");
+                else nativeTranscript.append("AION: ").append(answer).append("\n\n");
                 if(chatLog!=null)chatLog.setText(nativeTranscript.toString());
                 if(scroller!=null)scroller.post(()->scroller.fullScroll(View.FOCUS_DOWN));
                 aiBusy.set(false);
@@ -511,22 +617,22 @@ public final class NativeHubActivity extends Activity {
             runOnUiThread(()->{
                 aiBusy.set(false);
                 toast(result);
-                if("CHAT NATIVO / QWEN".equals(currentModule))appendChat(result);
+                if("CHAT NATIVO / AION".equals(currentModule))appendChat(result);
             });
         });
     }
     private void aiModule(){nativeChatModule();}
     private void settingsModule(){
         LinearLayout box=module("AJUSTES");
-        button(box,"PROBAR SÍNTESIS DE VOZ",()->say("Sistema de voz JARVIS. Operativo."));
-        button(box,"AJUSTES DE VOZ",()->startIntent(new Intent("com.android.settings.TTS_SETTINGS")));
+        button(box,"PROBAR SÍNTESIS DE VOZ",()->say("Sistema de voz AION. Operativo."));
+
         button(box,"AJUSTES DE PANTALLA",()->openAction("display"));
         button(box,"AJUSTES DE ACCESIBILIDAD",()->openAction("accessibility"));
         button(box,"AJUSTES GENERALES",()->openAction("settings"));
     }
     private void copy(String value){
         ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-        if(clipboard!=null)clipboard.setPrimaryClip(ClipData.newPlainText("JARVIS",value));
+        if(clipboard!=null)clipboard.setPrimaryClip(ClipData.newPlainText("AION",value));
         toast("Copiado");
     }
     private void share(String value){
@@ -601,9 +707,9 @@ public final class NativeHubActivity extends Activity {
                 for(int ring=0;ring<5;ring++){p.setStrokeWidth(dp(ring%2==0?2:1));
                     canvas.drawCircle(cx,cy,radius*(.45f+ring*.13f),p);}
             }
-            text(canvas,"J A R V I S",cx,cy+dp(7),dp(23),WHITE);
-            text(canvas,"REACTOR NEXUS  /  C",cx,cy+dp(28),dp(9),CYAN);
-            text(canvas,"NEXUS  /  SISTEMA NATIVO",cx,dp(34),dp(12),CYAN);
+            text(canvas,"A I O N",cx,cy+dp(7),dp(25),WHITE);
+            text(canvas,"NEURAL CORE  /  C",cx,cy+dp(28),dp(9),CYAN);
+            text(canvas,"AION  /  SISTEMA NATIVO",cx,dp(34),dp(12),CYAN);
             text(canvas,"ANDROID "+Build.VERSION.RELEASE+"     •     "+(C_RENDERER?"RENDER C":"RENDER JAVA"),
                 cx,h-dp(19),dp(10),CYAN);
             for(int i=0;i<modules.length;i++){

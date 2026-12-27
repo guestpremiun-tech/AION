@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.jarvis.nexus"
-    android:versionCode="4"
-    android:versionName="4.0.0-native-beta">
+    android:versionCode="5"
+    android:versionName="4.1.0-aion-beta">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33"/>
 
@@ -19,18 +19,22 @@
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
-        <intent><action android:name="android.speech.RecognitionService"/></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
         <package android:name="com.google.android.youtube"/>
         <package android:name="com.whatsapp"/>
         <package android:name="com.android.chrome"/>
         <package android:name="com.spotify.music"/>
+        <package android:name="com.google.android.gm"/>
+        <package android:name="com.google.android.apps.docs"/>
+        <package android:name="com.google.android.calendar"/>
+        <package android:name="com.google.android.apps.maps"/>
+        <package android:name="com.google.android.apps.photos"/>
     </queries>
 
     <application
-        android:label="JARVIS NEXUS"
+        android:label="AION"
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="true">
 
         <service android:name=".WakeService" android:exported="false" android:foregroundServiceType="microphone"/>
 

@@ -43,8 +43,12 @@ def check_manifest() -> None:
           "VersionCode permite actualizar APK instalada")
     application = manifest.find("application")
     check(application is not None, "Aplicacion Android declarada")
-    check(application.attrib.get(ANDROID_NS + "usesCleartextTraffic") == "false",
-          "APK no permite HTTP sin cifrar")
+    check(application.attrib.get(ANDROID_NS + "usesCleartextTraffic") == "true",
+          "HTTP claro habilitado para el puente local Termux")
+    cloud = read("android/src/com/jarvis/nexus/AionCloudClient.java")
+    check('http://127.0.0.1:8000' in cloud and 'http://' not in cloud.replace(
+          'http://127.0.0.1:8000', ''),
+          "Cliente cloud restringido a loopback 127.0.0.1")
     tts = manifest.find("./queries/intent/action")
     check(any(action.attrib.get(ANDROID_NS + "name") ==
               "android.intent.action.TTS_SERVICE"
@@ -53,6 +57,21 @@ def check_manifest() -> None:
 
 
 def check_javascript() -> None:
+    for html_path in ("app/index.html", "android/assets/index.html"):
+        html_source = read(html_path)
+        check("webkitSpeechRecognition" not in html_source and
+              "window.SpeechRecognition" not in html_source,
+              "Sin Web Speech externo en " + html_path)
+    for relative in ("android/src/com/jarvis/nexus/MainActivity.java",
+                     "android/src/com/jarvis/nexus/NativeHubActivity.java",
+                     "android/src/com/jarvis/nexus/WakeService.java"):
+        source = read(relative)
+        check("SpeechRecognizer" not in source and "RecognizerIntent" not in source,
+              "Sin reconocedor Android/Google en " + relative)
+    voice = read("android/src/com/jarvis/nexus/AionSpeechEngine.java")
+    check("com.k2fsa.sherpa.onnx.OfflineRecognizer" in voice and
+          "Pattern.compile(\"^(aion|ayon)" in voice,
+          "Voz local sherpa-onnx y activación exacta AION")
     java = read("android/src/com/jarvis/nexus/MainActivity.java")
     methods = set(re.findall(
         r"@JavascriptInterface\s+public\s+\w+\s+(\w+)\s*\(", java))
@@ -93,6 +112,8 @@ def check_javascript() -> None:
 
 def check_build() -> None:
     for relative in ("build-jarvis.sh",
+                     "scripts/build-native-c64.sh",
+                     "scripts/prepare-aion-voice.sh",
                      "scripts/build-android-arm32.sh",
                      "scripts/build-android-universal.sh"):
         shell = read(relative)

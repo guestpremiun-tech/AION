@@ -30,12 +30,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
-import android.speech.SpeechRecognizer;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.UtteranceProgressListener;
-import java.util.Locale;
-import android.speech.RecognizerIntent;
-import android.speech.RecognitionListener;
 import android.os.Handler;
 import android.os.Looper;
 import java.util.ArrayList;
@@ -58,8 +52,8 @@ public class MainActivity extends Activity {
     private String torchCameraId = null;
     // Limite defensivo para no agotar almacenamiento al importar/cargar un GGUF.
     private static final long MAX_MODEL_BYTES = 1024L * 1024L * 1024L;
-    private SpeechRecognizer voiceRecognizer;
-    private TextToSpeech speechEngine;
+    private AionSpeechEngine localSpeechEngine;
+    private AionVoiceOutput voiceOutput;
     private volatile boolean nativeTtsReady = false;
     private volatile String currentUtteranceId;
     private long utteranceCounter = 0;
@@ -184,54 +178,8 @@ public class MainActivity extends Activity {
     }
 
     private void initNativeTts() {
-        speechEngine = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
-            @Override public void onInit(final int status) {
-                runOnUiThread(new Runnable() {
-                    @Override public void run() {
-                        if (status != TextToSpeech.SUCCESS || speechEngine == null) {
-                            nativeTtsReady = false;
-                            nativeTtsEvent("error", "No se pudo iniciar el motor de voz Android.");
-                            return;
-                        }
-                        Locale language = null;
-                        Locale[] choices = {
-                            new Locale("es", "PY"), new Locale("es", "MX"),
-                            new Locale("es", "ES"), new Locale("es")
-                        };
-                        for (Locale candidate : choices) {
-                            if (speechEngine.isLanguageAvailable(candidate) >= TextToSpeech.LANG_AVAILABLE) {
-                                language = candidate;
-                                break;
-                            }
-                        }
-                        if (language == null ||
-                            speechEngine.setLanguage(language) < TextToSpeech.LANG_AVAILABLE) {
-                            nativeTtsReady = false;
-                            nativeTtsEvent("error", "No hay una voz en español instalada. Revisa Texto a voz en Ajustes.");
-                            return;
-                        }
-                        speechEngine.setPitch(0.95f);
-                        speechEngine.setSpeechRate(1.0f);
-                        speechEngine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                            @Override public void onStart(String id) {
-                                if (id.equals(currentUtteranceId)) nativeTtsEvent("start", "");
-                            }
-                            @Override public void onDone(String id) {
-                                if (id.equals(currentUtteranceId)) nativeTtsEvent("end", "");
-                            }
-                            @Override public void onError(String id) {
-                                if (id.equals(currentUtteranceId))
-                                    nativeTtsEvent("error", "Android no pudo reproducir la voz.");
-                            }
-                            @Override public void onStop(String id, boolean interrupted) {
-                                if (id.equals(currentUtteranceId)) nativeTtsEvent("end", "");
-                            }
-                        });
-                        nativeTtsReady = true;
-                    }
-                });
-            }
-        });
+        voiceOutput = new AionVoiceOutput(this);
+        nativeTtsReady = true;
     }
 
     private void voiceEvent(String type, String value) {
@@ -243,11 +191,7 @@ public class MainActivity extends Activity {
 
     private void stopNativeVoice() {
         voiceActive = false;
-        if (voiceRecognizer != null) {
-            voiceRecognizer.cancel();
-            voiceRecognizer.destroy();
-            voiceRecognizer = null;
-        }
+        if (localSpeechEngine != null) localSpeechEngine.stop();
     }
 
     private void startNativeVoice() {
@@ -257,59 +201,52 @@ public class MainActivity extends Activity {
             return;
         }
         stopNativeVoice();
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            voiceEvent("error", "No hay un servicio de reconocimiento de voz disponible");
-            return;
-        }
+        if (localSpeechEngine == null) localSpeechEngine = new AionSpeechEngine(this);
         voiceActive = true;
-        voiceRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
-        voiceRecognizer.setRecognitionListener(new RecognitionListener() {
-            @Override public void onReadyForSpeech(Bundle params) { voiceEvent("ready", "Escuchando..."); }
-            @Override public void onBeginningOfSpeech() {}
-            @Override public void onRmsChanged(float rmsdB) {}
-            @Override public void onBufferReceived(byte[] buffer) {}
-            @Override public void onEndOfSpeech() {}
-            @Override public void onPartialResults(Bundle partialResults) {}
-            @Override public void onEvent(int eventType, Bundle params) {}
-            @Override public void onError(int error) {
-                if (!voiceActive) return;
-                voiceEvent("error", "Reconocimiento nativo: código " + error);
-                stopNativeVoice();
-                voiceEvent("end", "");
+        localSpeechEngine.listenOnce(new AionSpeechEngine.Listener() {
+            @Override public void onReady() {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (voiceActive) voiceEvent("ready", "Reconocimiento local español activo.");
+                    }
+                });
             }
-            @Override public void onResults(Bundle results) {
-                if (!voiceActive) return;
-                ArrayList<String> phrases = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                String transcript = phrases != null && !phrases.isEmpty() ? phrases.get(0) : "";
-                stopNativeVoice();
-                if (!transcript.trim().isEmpty()) voiceEvent("result", transcript);
-                voiceEvent("end", "");
+            @Override public void onResult(final String text) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (!voiceActive) return;
+                        voiceActive = false;
+                        voiceEvent("result", text);
+                        voiceEvent("end", "");
+                    }
+                });
+            }
+            @Override public void onWake() {}
+            @Override public void onCommand(String text) { onResult(text); }
+            @Override public void onError(final String detail) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (!voiceActive) return;
+                        voiceActive = false;
+                        voiceEvent("error", detail);
+                        voiceEvent("end", "");
+                    }
+                });
             }
         });
-        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-PY");
-        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
-        intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
-        try {
-            voiceRecognizer.startListening(intent);
-            voiceEvent("starting", "");
-        } catch (Exception error) {
-            stopNativeVoice();
-            voiceEvent("error", "No se pudo iniciar el reconocimiento nativo");
-        }
+        voiceEvent("starting", "Iniciando sherpa-onnx local...");
     }
 
     @Override protected void onDestroy() {
         if (torchEnabled) setNexusTorch(false);
         nativeTtsReady = false;
         currentUtteranceId = null;
-        if (speechEngine != null) {
-            speechEngine.stop();
-            speechEngine.shutdown();
-            speechEngine = null;
+        if (voiceOutput != null) {
+            voiceOutput.release();
+            voiceOutput = null;
         }
         stopNativeVoice();
+        if (localSpeechEngine != null) { localSpeechEngine.release(); localSpeechEngine = null; }
         inferenceQueue.execute(new Runnable() {
             @Override public void run() {
                 if (NATIVE_AI_AVAILABLE && localModelLoaded) {
@@ -598,22 +535,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public boolean speakText(final String words) {
-            if (!nativeTtsReady || speechEngine == null || words == null || words.trim().isEmpty())
+            if (!nativeTtsReady || voiceOutput == null || words == null || words.trim().isEmpty())
                 return false;
             final String phrase = words.length() > 3000 ? words.substring(0, 3000) : words;
-            runOnUiThread(new Runnable() {
-                @Override public void run() {
-                    if (!nativeTtsReady || speechEngine == null) {
-                        nativeTtsEvent("error", "Motor de voz no disponible.");
-                        return;
-                    }
-                    final String id = "jarvis-tts-" + (++utteranceCounter);
-                    currentUtteranceId = id;
-                    if (speechEngine.speak(phrase, TextToSpeech.QUEUE_FLUSH, null, id) ==
-                        TextToSpeech.ERROR) {
-                        nativeTtsEvent("error", "No se pudo iniciar la voz de Android.");
-                    }
-                }
+            final String id = "aion-voice-" + (++utteranceCounter);
+            currentUtteranceId = id;
+            voiceOutput.speak(phrase, new AionVoiceOutput.Listener() {
+                @Override public void onStarted() { nativeTtsEvent("start", ""); }
+                @Override public void onFinished() { nativeTtsEvent("end", ""); }
+                @Override public void onError(String detail) { nativeTtsEvent("error", detail); }
             });
             return true;
         }
@@ -626,7 +556,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     currentUtteranceId = null;
-                    if (speechEngine != null) speechEngine.stop();
+                    if (voiceOutput != null) voiceOutput.stop();
                 }
             });
         }

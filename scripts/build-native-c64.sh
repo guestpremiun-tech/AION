@@ -28,11 +28,11 @@ clang -std=c11 -O2 -fPIC -shared \
 test -s "$DEST/libjarvis_visual.so" || { echo "Fallo compilacion C"; exit 1; }
 echo "[2/3] Compilando APK ARM64 y preservando Qwen JNI..."
 bash "$ROOT/build-jarvis.sh"
-test -s "$ROOT/build/JARVIS-NEXUS-NATIVE.apk"
-unzip -Z1 "$ROOT/build/JARVIS-NEXUS-NATIVE.apk" | grep -Fxq "lib/arm64-v8a/libjarvis_visual.so" || {
+test -s "$ROOT/build/AION-ARM64.apk"
+unzip -Z1 "$ROOT/build/AION-ARM64.apk" | grep -Fxq "lib/arm64-v8a/libjarvis_visual.so" || {
  echo "La APK no contiene el reactor C." >&2
  exit 1
 }
 echo "[3/3] APK ARM64 terminada con reactor nativo C:"
-ls -lh "$ROOT/build/JARVIS-NEXUS-NATIVE.apk"
-echo 'Copiar con: cp build/JARVIS-NEXUS-NATIVE.apk ~/storage/downloads/'
+ls -lh "$ROOT/build/AION-ARM64.apk"
+echo 'Copiar con: cp build/AION-ARM64.apk ~/storage/downloads/'

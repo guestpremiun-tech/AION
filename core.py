@@ -12,7 +12,7 @@ except ImportError:
 if load_dotenv is not None:
     load_dotenv(Path(__file__).resolve().parent / ".env")
 
-VERSION = "2.0.0-beta"
+VERSION = "4.1.0-aion-beta"
 GEMINI_KEY = os.getenv("GEMINI_API_KEY")
 OPENAI_KEY = os.getenv("OPENAI_API_KEY")
 
@@ -37,8 +37,8 @@ MAX_TESTS_PER_PROVIDER = 5
 SCAN_INTERVAL = 900
 
 SYSTEM_PROMPT = """
-Eres JARVIS NEXUS, un asistente inteligente.
-Tu identidad es JARVIS.
+Eres AION, un asistente inteligente.
+Tu identidad es AION.
 Responde en español, con claridad y precisión.
 Adapta la extensión de tus respuestas a la pregunta.
 """
@@ -531,28 +531,42 @@ def ask_openai(history, message):
 
 
 def ask_jarvis(history, message):
-    from local_engine import ask_local
-
+    """Qwen local primero; Gemini y OpenAI quedan como respaldo en Termux."""
+    errors = []
     try:
+        from local_engine import ask_local
         answer = ask_local(history, message)
-
-        return {
-            "ok": True,
-            "answer": answer,
-            "provider": "Local",
-            "model": "Qwen 2.5 0.5B Q4"
-        }
-
+        if answer and str(answer).strip():
+            return {
+                "ok": True, "answer": str(answer).strip(),
+                "provider": "Local", "model": "Qwen 2.5 0.5B Q4"
+            }
+        raise RuntimeError("El motor local devolvió una respuesta vacía")
     except Exception as error:
-        detail = safe_error(error)
-        print(f"[JARVIS LOCAL ERROR] {detail}")
+        errors.append("Local: " + type(error).__name__)
+        print("[AION LOCAL ERROR]", safe_error(error))
 
-        return {
-            "ok": False,
-            "answer": (
-                "No pude iniciar o consultar el modelo local. "
-                "Revisa los registros del motor."
-            ),
-            "provider": "Local",
-            "errors": [type(error).__name__]
-        }
+    if GEMINI_KEY:
+        try:
+            answer, model = ask_gemini(history, message)
+            return {"ok": True, "answer": answer, "provider": "Google Gemini",
+                    "model": model, "fallback": True}
+        except Exception as error:
+            errors.append("Gemini: " + type(error).__name__)
+            print("[AION GEMINI ERROR]", safe_error(error))
+
+    if OPENAI_KEY:
+        try:
+            answer, model = ask_openai(history, message)
+            return {"ok": True, "answer": answer, "provider": "OpenAI",
+                    "model": model, "fallback": True}
+        except Exception as error:
+            errors.append("OpenAI: " + type(error).__name__)
+            print("[AION OPENAI ERROR]", safe_error(error))
+
+    return {
+        "ok": False,
+        "answer": "No hay motor disponible. Comprueba Qwen local y las claves de Gemini/OpenAI en .env.",
+        "provider": "Sin conexión",
+        "errors": errors
+    }
