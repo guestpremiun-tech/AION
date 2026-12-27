@@ -95,6 +95,7 @@ public final class AionSpeechEngine {
         worker = new Thread(new Runnable() {
             @Override public void run() {
                 try {
+                    getRecognizer();
                     listener.onReady();
                     String text = transcribeUtterance();
                     if (running && text != null && !text.trim().isEmpty()) listener.onResult(text.trim());
