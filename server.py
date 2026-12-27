@@ -1,4 +1,4 @@
-"""Servidor web local JARVIS NEXUS 2.0 (solo loopback, misma procedencia)."""
+"""Servidor local AION (loopback; credenciales cloud permanecen en Termux)."""
 import hmac
 import json
 import secrets
@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from core import ask_jarvis, get_status
 from local_engine import get_local_status
 
-VERSION = "2.0.0-beta"
+VERSION = "4.1.0-aion-beta"
 ROOT = Path(__file__).resolve().parent
 WEB_UI = ROOT / "app" / "index.html"
 SESSION_TOKEN = secrets.token_urlsafe(32)
@@ -152,11 +152,11 @@ class JarvisHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format, *args):
         # No registrar conversaciones ni cabeceras de autenticación.
-        print("[JARVIS]", format % args)
+        print("[AION]", format % args)
 
 
 if __name__ == "__main__":
-    print("JARVIS NEXUS", VERSION)
+    print("AION", VERSION)
     print("Interfaz local: http://127.0.0.1:8000/")
     print("Los motores locales se inician bajo demanda.")
     server = ThreadingHTTPServer(("127.0.0.1", 8000), JarvisHandler)
@@ -164,6 +164,6 @@ if __name__ == "__main__":
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n[JARVIS] Cerrando servidor...")
+        print("\n[AION] Cerrando servidor...")
     finally:
         server.server_close()
