@@ -38,6 +38,7 @@ public class WakeService extends Service implements RecognitionListener {
     private boolean awaitingCommand;
     private String flashlightCameraId;
     private boolean flashlightOn;
+    private Runnable speechFailsafe;
     private int retryDelayMs = 2500;
     private long lastWakeAt;
     private static final long WAKE_DEBOUNCE_MS = 2200;
@@ -58,8 +59,23 @@ public class WakeService extends Service implements RecognitionListener {
         }
         tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
             @Override public void onInit(int status) {
-                if (status == TextToSpeech.SUCCESS && tts != null)
-                    tts.setLanguage(new Locale("es", "PY"));
+                if (status == TextToSpeech.SUCCESS && tts != null) {
+                    int language = tts.setLanguage(new Locale("es", "PY"));
+                    if (language < TextToSpeech.LANG_AVAILABLE) tts.setLanguage(new Locale("es"));
+                    tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                        @Override public void onStart(String id) {}
+                        @Override public void onDone(String id) {
+                            handler.post(new Runnable() {
+                                @Override public void run() { finishSpeech(); }
+                            });
+                        }
+                        @Override public void onError(String id) {
+                            handler.post(new Runnable() {
+                                @Override public void run() { finishSpeech(); }
+                            });
+                        }
+                    });
+                }
             }
         });
     }
@@ -261,16 +277,31 @@ public class WakeService extends Service implements RecognitionListener {
         return "Todavía no tengo esa orden disponible.";
     }
 
-    private void sayThenListen(String answer) {
-        speaking = true;
-        if (tts != null) tts.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply");
-        long pause = Math.max(2200, Math.min(8500, answer.length() * 95L));
+    private void finishSpeech() {
+        if (speechFailsafe != null) handler.removeCallbacks(speechFailsafe);
         handler.postDelayed(new Runnable() {
             @Override public void run() {
+                if (!running) return;
                 speaking = false;
-                rearm();
+                rearmAfter(1400);
             }
-        }, pause);
+        }, 1200L);
+    }
+
+    private void sayThenListen(String answer) {
+        speaking = true;
+        handler.removeCallbacks(retry);
+        if (speechFailsafe != null) handler.removeCallbacks(speechFailsafe);
+        speechFailsafe = new Runnable() {
+            @Override public void run() {
+                if (running && speaking) finishSpeech();
+            }
+        };
+        handler.postDelayed(speechFailsafe, 12000L);
+        if (tts == null || tts.speak(answer, TextToSpeech.QUEUE_FLUSH, null,
+            "aion_reply_" + android.os.SystemClock.elapsedRealtime()) == TextToSpeech.ERROR) {
+            finishSpeech();
+        }
     }
 
     @Override public void onResults(Bundle results) {
@@ -288,7 +319,7 @@ public class WakeService extends Service implements RecognitionListener {
         String inlineCommand = "";
         if (phrases != null) for (String phrase : phrases) {
             String lower = phrase.toLowerCase(Locale.ROOT);
-            java.util.regex.Matcher wake = java.util.regex.Pattern.compile("(?i)\\\\bjarvis\\\\b").matcher(lower);
+            java.util.regex.Matcher wake = java.util.regex.Pattern.compile("(?i)\\\\b(?:aion|ayon|jarvis)\\\\b").matcher(lower);
             if (wake.find()) {
                 detected = true;
                 inlineCommand = phrase.substring(wake.end()).trim();
