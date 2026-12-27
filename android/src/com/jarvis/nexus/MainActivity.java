@@ -241,10 +241,9 @@ public class MainActivity extends Activity {
         if (torchEnabled) setNexusTorch(false);
         nativeTtsReady = false;
         currentUtteranceId = null;
-        if (speechEngine != null) {
-            speechEngine.stop();
-            speechEngine.shutdown();
-            speechEngine = null;
+        if (voiceOutput != null) {
+            voiceOutput.release();
+            voiceOutput = null;
         }
         stopNativeVoice();
         if (localSpeechEngine != null) { localSpeechEngine.release(); localSpeechEngine = null; }
