@@ -53,7 +53,7 @@ public class WakeService extends Service implements RecognitionListener {
         super.onCreate();
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
-                CHANNEL, "JARVIS: escucha activa", NotificationManager.IMPORTANCE_LOW);
+                CHANNEL, "AION: escucha local", NotificationManager.IMPORTANCE_LOW);
             ((NotificationManager) getSystemService(NOTIFICATION_SERVICE))
                 .createNotificationChannel(channel);
         }
@@ -88,8 +88,8 @@ public class WakeService extends Service implements RecognitionListener {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         return b.setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("JARVIS NEXUS")
-            .setContentText("Escuchando la palabra Jarvis. Toca Detener para apagar.")
+            .setContentTitle("AION")
+            .setContentText("Escucha en dispositivo activa. Toca Detener para apagar.")
             .setOngoing(true)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Detener", pending)
             .build();
@@ -111,40 +111,27 @@ public class WakeService extends Service implements RecognitionListener {
     private void listen() {
         if (!running || speaking) return;
         handler.removeCallbacks(retry);
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            scheduleRetry(15000);
+        if (Build.VERSION.SDK_INT < 31) {
+            scheduleRetry(30000);
             return;
         }
         try {
             releaseRecognizer();
-            // Usar reflexión para mantener compatibilidad con SDK antiguos.
-            // Los métodos de reconocimiento local existen desde Android 12 (API 31).
-            boolean onDeviceAvailable = false;
-            if (Build.VERSION.SDK_INT >= 31) {
-                try {
-                    java.lang.reflect.Method availableMethod =
-                        SpeechRecognizer.class.getMethod(
-                            "isOnDeviceRecognitionAvailable",
-                            android.content.Context.class);
-                    Object available = availableMethod.invoke(null, this);
-                    onDeviceAvailable = Boolean.TRUE.equals(available);
-                } catch (Exception ignored) {
-                    onDeviceAvailable = false;
-                }
+            // No usar el reconocedor genérico: exige la API on-device de Android.
+            java.lang.reflect.Method availableMethod =
+                SpeechRecognizer.class.getMethod(
+                    "isOnDeviceRecognitionAvailable",
+                    android.content.Context.class);
+            Object available = availableMethod.invoke(null, this);
+            if (!Boolean.TRUE.equals(available)) {
+                scheduleRetry(30000);
+                return;
             }
-            if (onDeviceAvailable) {
-                try {
-                    java.lang.reflect.Method createMethod =
-                        SpeechRecognizer.class.getMethod(
-                            "createOnDeviceSpeechRecognizer",
-                            android.content.Context.class);
-                    recognizer = (SpeechRecognizer) createMethod.invoke(null, this);
-                } catch (Exception ignored) {
-                    recognizer = SpeechRecognizer.createSpeechRecognizer(this);
-                }
-            } else {
-                recognizer = SpeechRecognizer.createSpeechRecognizer(this);
-            }
+            java.lang.reflect.Method createMethod =
+                SpeechRecognizer.class.getMethod(
+                    "createOnDeviceSpeechRecognizer",
+                    android.content.Context.class);
+            recognizer = (SpeechRecognizer) createMethod.invoke(null, this);
             recognizer.setRecognitionListener(this);
             Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
@@ -342,7 +329,7 @@ public class WakeService extends Service implements RecognitionListener {
         String inlineCommand = "";
         if (phrases != null) for (String phrase : phrases) {
             String lower = phrase.toLowerCase(Locale.ROOT);
-            String[] wakeWords = {"aion", "ayon", "ayón", "jarvis"};
+            String[] wakeWords = {"aion", "ayon", "ayón"};
             for (String wakeWord : wakeWords) {
                 int pos = lower.indexOf(wakeWord);
                 if (pos < 0) continue;
