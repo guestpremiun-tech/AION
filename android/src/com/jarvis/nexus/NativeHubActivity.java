@@ -57,6 +57,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * Pantalla de inicio 100% nativa, sin WebView. El reactor se rasteriza en C.
@@ -132,7 +134,7 @@ public final class NativeHubActivity extends Activity {
         currentModule=null;
         home=new CoreView(this);
         setContentView(home);
-        home.setContentDescription("Núcleo de JARVIS con ocho funciones alrededor. Toca un acceso para abrirlo.");
+        home.setContentDescription("Núcleo de AION con ocho funciones alrededor. Toca un acceso para abrirlo.");
     }
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
     private TextView text(String value,int size,int color) {
@@ -159,7 +161,7 @@ public final class NativeHubActivity extends Activity {
         scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
         LinearLayout box=layout();scroll.addView(box);setContentView(scroll);
         button(box,"‹ REGRESAR AL NÚCLEO",this::showHome);
-        box.addView(text("NEXUS  /  "+title,22,CYAN));
+        box.addView(text("AION  /  "+title,22,CYAN));
         return box;
     }
     private void open(int item){
@@ -176,6 +178,13 @@ public final class NativeHubActivity extends Activity {
     }
     private void startIntent(Intent intent){
         try{startActivity(intent);}catch(Exception e){toast("No hay una aplicación compatible.");}
+    }
+    private void openPackage(String packageName){
+        try{
+            Intent launch=getPackageManager().getLaunchIntentForPackage(packageName);
+            if(launch==null){toast("Esa aplicación no está instalada.");return;}
+            startActivity(launch);
+        }catch(Exception error){toast("Android no pudo abrir la aplicación.");}
     }
     private void voiceModule(){
         LinearLayout box=module("VOZ LOCAL AION");
@@ -248,7 +257,12 @@ public final class NativeHubActivity extends Activity {
     }
     private void appsModule(){
         LinearLayout box=module("APLICACIONES");
-        box.addView(text("Aplicaciones visibles en el lanzador de Android. Buscador y desplazamiento nativos.",12,WHITE));
+        box.addView(text("Aplicaciones instaladas y accesos de Google Workspace.",12,WHITE));
+        button(box,"GMAIL",()->openPackage("com.google.android.gm"));
+        button(box,"GOOGLE DRIVE",()->openPackage("com.google.android.apps.docs"));
+        button(box,"GOOGLE CALENDAR",()->openPackage("com.google.android.calendar"));
+        button(box,"GOOGLE MAPS",()->openPackage("com.google.android.apps.maps"));
+        button(box,"GOOGLE FOTOS",()->openPackage("com.google.android.apps.photos"));
         EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(WHITE);
         search.setHintTextColor(CYAN);search.setHint("Buscar una aplicación");
         box.addView(search,new LinearLayout.LayoutParams(-1,dp(50)));
@@ -404,6 +418,18 @@ public final class NativeHubActivity extends Activity {
             "Voz Android: "+(voiceReady?"Lista":"No disponible o iniciándose")
         };
         for(String row:info)box.addView(text(row,14,WHITE));
+        button(box,"COMPROBAR GEMINI / OPENAI",()->{
+            new Thread(()->{
+                String summary;
+                try{
+                    JSONObject status=AionCloudClient.status();
+                    summary="Termux conectado. Gemini: "+status.optJSONObject("gemini")+
+                        " | OpenAI: "+status.optJSONObject("openai");
+                }catch(Exception error){summary="Termux desconectado. Inicia el servidor para usar Gemini/OpenAI.";}
+                final String result=summary;runOnUiThread(()->new AlertDialog.Builder(this)
+                    .setTitle("Conexiones AION").setMessage(result).setPositiveButton("OK",null).show());
+            },"AION-Cloud-Check").start();
+        });
         button(box,"ACTUALIZAR INFORMACIÓN",this::systemModule);
     }
     private File storedModel() {
@@ -447,7 +473,7 @@ public final class NativeHubActivity extends Activity {
         LinearLayout box=module("CHAT NATIVO / QWEN");
         box.addView(text("Chat Android sin HTML. El motor Qwen necesita libjarvis_llama.so y un modelo GGUF válido.",13,WHITE));
         ScrollView scroller=new ScrollView(this);
-        chatLog=text(nativeTranscript.length()==0?"JARVIS LISTO PARA CONSULTAS.\n":nativeTranscript.toString(),14,WHITE);
+        chatLog=text(nativeTranscript.length()==0?"AION LISTO PARA CONSULTAS.\n":nativeTranscript.toString(),14,WHITE);
         scroller.setFillViewport(false);
         scroller.addView(chatLog);
         box.addView(scroller,new LinearLayout.LayoutParams(-1,dp(260)));
@@ -476,7 +502,7 @@ public final class NativeHubActivity extends Activity {
         if(!aiBusy.compareAndSet(false,true)){toast("Qwen todavía está procesando.");return;}
         chatInput.setText("");
         appendChat("TÚ: "+prompt);
-        appendChat("JARVIS: procesando...");
+        appendChat("AION: procesando...");
         inferenceQueue.execute(()->{
             String response;
             try{
@@ -487,17 +513,26 @@ public final class NativeHubActivity extends Activity {
                     qwenLoaded=true;
                 }
                 response=MainActivity.nativeGenerate(prompt,192);
-                if(response==null||response.trim().isEmpty())response="Qwen no produjo respuesta.";
-            }catch(Throwable error){
-                response="Motor Qwen no disponible: "+error.getClass().getSimpleName()+
-                    ". Comprobá la biblioteca JNI y el modelo GGUF.";
+                if(response==null||response.trim().isEmpty())throw new IllegalStateException("Qwen devolvió una respuesta vacía.");
+            }catch(Throwable localError){
+                try{
+                    JSONObject cloud=AionCloudClient.ask(prompt,new JSONArray());
+                    if(!cloud.optBoolean("ok"))throw new IllegalStateException(cloud.optString("answer","Sin proveedor cloud."));
+                    response=cloud.optString("answer","Respuesta vacía.")+
+                        "\n\n[Respaldo: "+cloud.optString("provider","Gemini/OpenAI")+
+                        " · "+cloud.optString("model","automático")+"]";
+                }catch(Throwable cloudError){
+                    response="Qwen local falló ("+localError.getClass().getSimpleName()+
+                        ") y el respaldo Gemini/OpenAI no respondió ("+cloudError.getClass().getSimpleName()+
+                        "). Inicia el servidor Termux y revisa las claves .env.";
+                }
             }
             final String answer=response;
             runOnUiThread(()->{
-                String marker="JARVIS: procesando...\n\n";
+                String marker="AION: procesando...\n\n";
                 int at=nativeTranscript.lastIndexOf(marker);
-                if(at>=0)nativeTranscript.replace(at,at+marker.length(),"JARVIS: "+answer+"\n\n");
-                else nativeTranscript.append("JARVIS: ").append(answer).append("\n\n");
+                if(at>=0)nativeTranscript.replace(at,at+marker.length(),"AION: "+answer+"\n\n");
+                else nativeTranscript.append("AION: ").append(answer).append("\n\n");
                 if(chatLog!=null)chatLog.setText(nativeTranscript.toString());
                 if(scroller!=null)scroller.post(()->scroller.fullScroll(View.FOCUS_DOWN));
                 aiBusy.set(false);
@@ -629,9 +664,9 @@ public final class NativeHubActivity extends Activity {
                 for(int ring=0;ring<5;ring++){p.setStrokeWidth(dp(ring%2==0?2:1));
                     canvas.drawCircle(cx,cy,radius*(.45f+ring*.13f),p);}
             }
-            text(canvas,"J A R V I S",cx,cy+dp(7),dp(23),WHITE);
-            text(canvas,"REACTOR NEXUS  /  C",cx,cy+dp(28),dp(9),CYAN);
-            text(canvas,"NEXUS  /  SISTEMA NATIVO",cx,dp(34),dp(12),CYAN);
+            text(canvas,"A I O N",cx,cy+dp(7),dp(25),WHITE);
+            text(canvas,"NEURAL CORE  /  C",cx,cy+dp(28),dp(9),CYAN);
+            text(canvas,"AION  /  SISTEMA NATIVO",cx,dp(34),dp(12),CYAN);
             text(canvas,"ANDROID "+Build.VERSION.RELEASE+"     •     "+(C_RENDERER?"RENDER C":"RENDER JAVA"),
                 cx,h-dp(19),dp(10),CYAN);
             for(int i=0;i<modules.length;i++){
