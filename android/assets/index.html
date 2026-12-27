@@ -1653,7 +1653,7 @@ void main(){
 })();
 
 /* Native APK: detect bundled/imported GGUF and avoid unnecessary import button. */
-function updateNativeModelStatus() {
+async function updateNativeModelStatus() {
     const device = window.JarvisDevice;
     if (!device || typeof device.hasNativeModel !== "function") return;
     const engine = typeof device.isNativeAiAvailable === "function" && device.isNativeAiAvailable();
@@ -1666,14 +1666,29 @@ function updateNativeModelStatus() {
     const details = document.getElementById("qwenDetails");
     status.textContent = installed && engine ? "QWEN INTEGRADO" : (installed ? "MOTOR NO DISPONIBLE" : "MODELO PENDIENTE");
     status.className = installed && engine ? "online" : "pending";
-    details.textContent = installed
-        ? (engine ? "Modelo GGUF disponible dentro de la APK. Se cargará al enviar un mensaje." : "GGUF detectado, pero llama.cpp no está disponible.")
-        : "No hay GGUF integrado. Puedes importarlo manualmente.";
+    details.textContent = (installed
+        ? (engine ? "Qwen GGUF integrado y disponible." : "GGUF detectado, pero llama.cpp no está disponible.")
+        : "No hay GGUF integrado. Puedes importarlo manualmente.") +
+        " | Voz: sherpa-onnx español local.";
     document.getElementById("provider").textContent = installed && engine ? "Qwen local (Android)" : "ESPERANDO";
     document.getElementById("model").textContent = installed ? "Modelo: Qwen GGUF" : "Modelo: pendiente";
-    document.getElementById("serverStatus").textContent = "NO NECESARIO (IA LOCAL)";
-    document.getElementById("serverStatus").className = "online";
-    document.getElementById("systemStatus").textContent = "● SISTEMA ANDROID";
+    document.getElementById("systemStatus").textContent = "● AION ARM64";
+    try {
+        const response = await fetch(API_URL + "/status", {method:"GET",cache:"no-store"});
+        if (!response.ok) throw new Error("Termux no disponible");
+        const data = await response.json();
+        document.getElementById("serverStatus").textContent = data.scanning ? "ESCANEANDO" : "TERMUX ONLINE";
+        document.getElementById("serverStatus").className = data.scanning ? "pending" : "online";
+        document.getElementById("lastScan").textContent = "Último escaneo: " + (data.last_scan || "Pendiente");
+        renderProviderStatus("Gemini",data.gemini,"geminiStatus","geminiModels");
+        renderProviderStatus("OpenAI",data.openai,"openaiStatus","openaiModels");
+    } catch (error) {
+        document.getElementById("serverStatus").textContent = "SOLO MODO LOCAL";
+        document.getElementById("serverStatus").className = "pending";
+        document.getElementById("lastScan").textContent = "Último escaneo: Termux desconectado";
+        renderProviderStatus("Gemini",{},"geminiStatus","geminiModels");
+        renderProviderStatus("OpenAI",{},"openaiStatus","openaiModels");
+    }
 }
 if (window.JarvisDevice && typeof window.JarvisDevice.importNativeModel === "function") {
     updateNativeModelStatus();
