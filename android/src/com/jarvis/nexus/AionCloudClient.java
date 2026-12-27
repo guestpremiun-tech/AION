@@ -1,7 +1,5 @@
 package com.jarvis.nexus;
 
-import android.content.Context;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 
