@@ -30,8 +30,8 @@ public class WakeService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private AionSpeechEngine voiceEngine;
     private TextToSpeech tts;
-    private boolean running;
-    private boolean speaking;
+    private volatile boolean running;
+    private volatile boolean speaking;
     private String flashlightCameraId;
     private boolean flashlightOn;
     private Runnable speechFailsafe;
