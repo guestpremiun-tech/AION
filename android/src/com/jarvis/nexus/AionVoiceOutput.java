@@ -119,9 +119,8 @@ public final class AionVoiceOutput {
                 generation.setSilenceScale(0.2f);
                 Object audio = tts.generateWithConfigAndCallback(
                     text.trim(), generation, samples -> 1);
-                boolean saved = (Boolean) audio.getClass()
-                    .getMethod("save", String.class).invoke(audio, wav.getAbsolutePath());
-                if (!saved || !wav.isFile() || wav.length() < 44) {
+                audio.getClass().getMethod("save", String.class).invoke(audio, wav.getAbsolutePath());
+                if (!wav.isFile() || wav.length() < 44) {
                     throw new IllegalStateException("No se pudo generar el audio WAV.");
                 }
                 main.post(() -> play(wav, listener));
