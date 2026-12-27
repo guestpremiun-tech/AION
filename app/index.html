@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050b16">
-<title>JARVIS NEXUS</title>
+<title>AION</title>
 
 <style>
 :root {
@@ -327,7 +327,7 @@ footer {
 <body>
 
 <header>
-    <div class="logo">JARVIS NEXUS</div>
+    <div class="logo">AION</div>
     <div class="status" id="systemStatus">● CONECTANDO</div>
 </header>
 
@@ -394,11 +394,11 @@ footer {
     </div>
 
     <div class="panel">
-        <h3>ASISTENTE JARVIS</h3>
+        <h3>ASISTENTE AION</h3>
 
         <div class="chat" id="chat">
             <div class="msg jarvis">
-                JARVIS NEXUS iniciado.
+                AION iniciado.
                 Sistemas preparados. Esperando instrucciones.
             </div>
         </div>
@@ -423,7 +423,7 @@ footer {
         <div class="controls">
 
             <button id="wakeButton" onclick="toggleWakeListening()">
-                ACTIVAR ESCUCHA JARVIS
+                ACTIVAR ESCUCHA AION
             </button>
 
             <button id="mic" onclick="startVoice()">
@@ -455,7 +455,7 @@ footer {
 </main>
 
 <footer>
-    JARVIS NEXUS v2.0.0-beta — LOCAL FIRST / WEB COMPANION
+    AION v2.0.0-beta — LOCAL FIRST / WEB COMPANION
 </footer>
 
 <script>
@@ -571,7 +571,7 @@ function speak(text) {
 
     utterance.onstart = function() {
         isSpeaking = true;
-        message.textContent = "JARVIS está hablando...";
+        message.textContent = "AION está hablando...";
     };
 
     utterance.onend = function() {
@@ -616,7 +616,7 @@ function testVoice() {
     }
 
     speak(
-        "Hola. Soy JARVIS NEXUS. Mi sistema de voz está funcionando."
+        "Hola. Soy AION. Mi sistema de voz está funcionando."
     );
 }
 
@@ -846,7 +846,7 @@ async function sendMessage() {
     setBusy(true);
 
     message.textContent =
-        "JARVIS está procesando tu solicitud...";
+        "AION está procesando tu solicitud...";
 
     try {
         const sessionToken = await getLocalSessionToken();
@@ -947,7 +947,7 @@ function toggleWakeListening() {
         message.textContent = "Escucha detenida.";
     }
     document.getElementById("wakeButton").textContent = wakeListening
-        ? "DETENER ESCUCHA JARVIS" : "ACTIVAR ESCUCHA JARVIS";
+        ? "DETENER ESCUCHA AION" : "ACTIVAR ESCUCHA AION";
 }
 
 /* RECONOCIMIENTO MANUAL */
@@ -1110,7 +1110,7 @@ function startContinuousListening() {
             "ESCUCHANDO...";
 
         message.textContent =
-            "JARVIS está escuchando...";
+            "AION está escuchando...";
     };
 
     recognition.onresult = function(event) {
