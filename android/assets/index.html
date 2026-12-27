@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050b16">
-<title>JARVIS NEXUS</title>
+<title>AION</title>
 
 <style>
 :root {
@@ -403,7 +403,7 @@ footer{letter-spacing:2px;text-transform:uppercase}
 <div id="nativeModelTools" style="display:none;position:fixed;bottom:12px;right:12px;z-index:10"><button type="button" id="modelImportButton" onclick="importQwenModel()" style="background:#082b42;color:#8eeaff;border:1px solid #2dcaff;border-radius:10px;padding:10px">IMPORTAR QWEN GGUF</button></div>
 
 <header>
-    <div class="logo">JARVIS NEXUS</div>
+    <div class="logo">AION</div>
     <div class="status" id="systemStatus">● CONECTANDO</div>
 </header>
 
@@ -417,7 +417,7 @@ footer{letter-spacing:2px;text-transform:uppercase}
     <div class="hud-core-caption">NEXUS // INTERFAZ DE COMANDO</div>
 
 
-<section class="nexus-deck" id="nexusDeck" aria-label="Centro de control JARVIS NEXUS">
+<section class="nexus-deck" id="nexusDeck" aria-label="Centro de control AION">
   <h2>NEXUS // CENTRO DE CONTROL</h2>
   <p class="deck-sub">PANEL TÁCTICO · ACCIONES ANDROID · QWEN LOCAL</p>
   <div class="command-wheel" aria-label="Accesos rápidos">
@@ -427,7 +427,7 @@ footer{letter-spacing:2px;text-transform:uppercase}
     <button class="wheel-action" data-slot="3" onclick="deckCommand('abre los ajustes')">AJUSTES</button>
     <button class="wheel-action" data-slot="4" onclick="deckCommand('abre YouTube')">YOUTUBE</button>
     <button class="wheel-action" data-slot="5" onclick="deckCommand('abre WhatsApp')">WHATSAPP</button>
-    <button class="wheel-center" onclick="deckOpenChat()" aria-label="Ir al chat de JARVIS">JARVIS<small>TOCAR PARA CHAT</small></button>
+    <button class="wheel-center" onclick="deckOpenChat()" aria-label="Ir al chat de AION">AION<small>TOCAR PARA CHAT</small></button>
   </div>
   <nav class="deck-tabs" aria-label="Secciones de control">
     <button id="deckTabActions" aria-pressed="true" onclick="deckSelect('actions')">ACCIONES</button>
@@ -518,11 +518,11 @@ footer{letter-spacing:2px;text-transform:uppercase}
     </div>
 
     <div class="panel">
-        <h3>ASISTENTE JARVIS</h3>
+        <h3>ASISTENTE AION</h3>
 
         <div class="chat" id="chat">
             <div class="msg jarvis">
-                JARVIS NEXUS iniciado.
+                AION iniciado.
                 Sistemas preparados. Esperando instrucciones.
             </div>
         </div>
@@ -547,7 +547,7 @@ footer{letter-spacing:2px;text-transform:uppercase}
         <div class="controls">
 
             <button id="wakeButton" onclick="toggleWakeListening()">
-                ACTIVAR ESCUCHA JARVIS
+                ACTIVAR ESCUCHA AION
             </button>
 
             <button id="mic" onclick="startVoice()">
@@ -579,7 +579,7 @@ footer{letter-spacing:2px;text-transform:uppercase}
 </main>
 
 <footer>
-    JARVIS NEXUS v2.0.0-beta // OFFLINE COMMAND SYSTEM
+    AION v2.0.0-beta // OFFLINE COMMAND SYSTEM
 </footer>
 
 <script>
@@ -668,7 +668,7 @@ function hasNativeTts() {
 window.jarvisNativeTtsEvent = function(type, value) {
     if (type === "start") {
         isSpeaking = true;
-        message.textContent = "JARVIS está hablando...";
+        message.textContent = "AION está hablando...";
     } else if (type === "end") {
         isSpeaking = false;
         message.textContent = "Respuesta de voz completada.";
@@ -730,7 +730,7 @@ function speak(text, force = false) {
 
     utterance.onstart = function() {
         isSpeaking = true;
-        message.textContent = "JARVIS está hablando...";
+        message.textContent = "AION está hablando...";
     };
 
     utterance.onend = function() {
@@ -768,7 +768,7 @@ function speak(text, force = false) {
 }
 
 function testVoice() {
-    speak("Hola. Soy JARVIS NEXUS. Mi sistema de voz está funcionando.", true);
+    speak("Hola. Soy AION. Mi sistema de voz está funcionando.", true);
 }
 
 /* ACTIVAR Y DESACTIVAR VOZ */
@@ -1092,7 +1092,7 @@ async function sendMessage() {
     }
     // Mensaje especial local: no necesita servidor ni modelo GGUF.
     if (/^(?:jarvis[,.: ]+)?(?:felic[ií]tame por mi cumplea[nñ]os|dime feliz cumplea[nñ]os|feliz cumplea[nñ]os)[.!?]*$/i.test(text)) {
-        const greeting = "¡Feliz cumpleaños! Soy JARVIS NEXUS. Te deseo un día lleno de alegría y sorpresas. ¡Misión cumpleaños completada!";
+        const greeting = "¡Feliz cumpleaños! Soy AION. Te deseo un día lleno de alegría y sorpresas. ¡Misión cumpleaños completada!";
         addMessage(text, "user");
         addMessage(greeting, "jarvis");
         input.value = "";
@@ -1146,7 +1146,7 @@ async function sendMessage() {
     setBusy(true);
 
     message.textContent =
-        "JARVIS está procesando tu solicitud...";
+        "AION está procesando tu solicitud...";
 
     // En la APK, priorizar siempre el motor local. No depender del servidor Termux.
     if (window.JarvisDevice &&
@@ -1239,7 +1239,7 @@ async function sendMessage() {
         );
 
         message.textContent =
-            "Comprueba que el servidor JARVIS esté encendido.";
+            "Comprueba que el servidor AION esté encendido.";
 
     } finally {
         setBusy(false);
@@ -1269,7 +1269,7 @@ function toggleWakeListening() {
         message.textContent = "Escucha detenida.";
     }
     document.getElementById("wakeButton").textContent = wakeListening
-        ? "DETENER ESCUCHA JARVIS" : "ACTIVAR ESCUCHA JARVIS";
+        ? "DETENER ESCUCHA AION" : "ACTIVAR ESCUCHA AION";
 }
 
 /* RECONOCIMIENTO NATIVO ANDROID Y FALLBACK WEB */
@@ -1278,7 +1278,7 @@ let nativeRetryCount = 0;
 window.jarvisNativeVoiceEvent = function(type, value) {
     if (type === "ready") {
         recognitionActive = true;
-        message.textContent = "JARVIS está escuchando...";
+        message.textContent = "AION está escuchando...";
         document.getElementById("mic").textContent = "ESCUCHANDO...";
     } else if (type === "result") {
         recognitionActive = false;
@@ -1446,7 +1446,7 @@ function deckClearChat() {
     }
     history = [];
     document.getElementById("chat").textContent = "";
-    addMessage("Historial de esta sesión borrado. JARVIS listo para una nueva conversación.", "jarvis");
+    addMessage("Historial de esta sesión borrado. AION listo para una nueva conversación.", "jarvis");
     document.getElementById("deckStatus").textContent = "CHAT REINICIADO";
 }
 
