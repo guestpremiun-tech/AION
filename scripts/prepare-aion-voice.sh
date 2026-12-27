@@ -8,26 +8,28 @@ SHERPA="$BUILD/sherpa-onnx"
 VOICE="$ROOT/models/aion-voice"
 TMP="$BUILD/aion-voice-prepare"
 VERSION="v2.0.4"
-AAR_URL="https://jitpack.io/com/github/k2-fsa/sherpa-onnx/$VERSION/sherpa-onnx-$VERSION.aar"
+JVM_JAR_URL="https://jitpack.io/com/github/k2-fsa/sherpa-onnx/sherpa-onnx-jvm/$VERSION/sherpa-onnx-jvm-$VERSION.jar"
+ANDROID_LIBS_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/$VERSION/sherpa-onnx-$VERSION-android.tar.bz2"
 MODEL_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-base-es-quantized-2026-02-27.tar.bz2"
 
-for cmd in curl unzip tar; do
+for cmd in curl tar; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Falta herramienta: $cmd" >&2; exit 1; }
 done
 mkdir -p "$BUILD" "$VOICE"
 rm -rf "$TMP"
-mkdir -p "$TMP/aar" "$TMP/model"
+mkdir -p "$TMP/native" "$TMP/model"
 
-if [ ! -s "$SHERPA/classes.jar" ]; then
-  echo "[VOZ 1/3] Descargando sherpa-onnx Android $VERSION..."
-  curl -fL --retry 3 "$AAR_URL" -o "$TMP/sherpa-onnx.aar"
-  unzip -q "$TMP/sherpa-onnx.aar" -d "$TMP/aar"
-  test -s "$TMP/aar/classes.jar"
-  test -s "$TMP/aar/jni/arm64-v8a/libsherpa-onnx-jni.so"
+if [ ! -s "$SHERPA/classes.jar" ] || [ ! -s "$SHERPA/arm64-v8a/libsherpa-onnx-jni.so" ]; then
+  echo "[VOZ 1/3] Descargando API Java y bibliotecas Android ARM64 sherpa-onnx $VERSION..."
+  curl -fL --retry 3 "$JVM_JAR_URL" -o "$TMP/sherpa-onnx-jvm.jar"
+  curl -fL --retry 3 "$ANDROID_LIBS_URL" -o "$TMP/sherpa-onnx-android.tar.bz2"
+  tar -xjf "$TMP/sherpa-onnx-android.tar.bz2" -C "$TMP/native"
+  test -s "$TMP/sherpa-onnx-jvm.jar"
+  test -s "$TMP/native/jniLibs/arm64-v8a/libsherpa-onnx-jni.so"
   rm -rf "$SHERPA"
   mkdir -p "$SHERPA/arm64-v8a"
-  cp "$TMP/aar/classes.jar" "$SHERPA/classes.jar"
-  cp "$TMP/aar/jni/arm64-v8a/"*.so "$SHERPA/arm64-v8a/"
+  cp "$TMP/sherpa-onnx-jvm.jar" "$SHERPA/classes.jar"
+  cp "$TMP/native/jniLibs/arm64-v8a/"*.so "$SHERPA/arm64-v8a/"
 fi
 
 if [ ! -s "$VOICE/encoder_model.ort" ] || [ ! -s "$VOICE/decoder_model_merged.ort" ] || [ ! -s "$VOICE/tokens.txt" ]; then
