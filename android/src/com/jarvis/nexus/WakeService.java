@@ -19,17 +19,15 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.speech.tts.TextToSpeech;
 import android.os.Bundle;
 import java.util.ArrayList;
-import java.util.Locale;
 
 public class WakeService extends Service {
     public static final String STOP = "com.jarvis.nexus.STOP_WAKE";
     private static final String CHANNEL = "jarvis_wake";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private AionSpeechEngine voiceEngine;
-    private TextToSpeech tts;
+    private AionVoiceOutput voiceOutput;
     private volatile boolean running;
     private volatile boolean speaking;
     private String flashlightCameraId;
@@ -44,27 +42,7 @@ public class WakeService extends Service {
             ((NotificationManager) getSystemService(NOTIFICATION_SERVICE))
                 .createNotificationChannel(channel);
         }
-        tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
-            @Override public void onInit(int status) {
-                if (status == TextToSpeech.SUCCESS && tts != null) {
-                    int language = tts.setLanguage(new Locale("es", "PY"));
-                    if (language < TextToSpeech.LANG_AVAILABLE) tts.setLanguage(new Locale("es"));
-                    tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
-                        @Override public void onStart(String id) {}
-                        @Override public void onDone(String id) {
-                            handler.post(new Runnable() {
-                                @Override public void run() { finishSpeech(); }
-                            });
-                        }
-                        @Override public void onError(String id) {
-                            handler.post(new Runnable() {
-                                @Override public void run() { finishSpeech(); }
-                            });
-                        }
-                    });
-                }
-            }
-        });
+        voiceOutput = new AionVoiceOutput(this);
     }
 
     private Notification notification() {
@@ -248,10 +226,12 @@ public class WakeService extends Service {
             }
         };
         handler.postDelayed(speechFailsafe, 12000L);
-        if (tts == null || tts.speak(answer, TextToSpeech.QUEUE_FLUSH, null,
-            "aion_reply_" + android.os.SystemClock.elapsedRealtime()) == TextToSpeech.ERROR) {
-            finishSpeech();
-        }
+        if (voiceOutput == null) { finishSpeech(); return; }
+        voiceOutput.speak(answer, new AionVoiceOutput.Listener() {
+            @Override public void onStarted() {}
+            @Override public void onFinished() { finishSpeech(); }
+            @Override public void onError(String detail) { finishSpeech(); }
+        });
     }
 
     @Override public void onDestroy() {
@@ -261,7 +241,7 @@ public class WakeService extends Service {
             voiceEngine.release();
             voiceEngine = null;
         }
-        if (tts != null) { tts.stop(); tts.shutdown(); }
+        if (voiceOutput != null) { voiceOutput.release(); voiceOutput = null; }
         super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent) { return null; }
