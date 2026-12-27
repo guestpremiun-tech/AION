@@ -30,7 +30,7 @@ if [ ! -s "$SHERPA_DIR/classes.jar" ] || [ ! -s "$VOICE_DIR/encoder_model.ort" ]
   echo "Preparando sherpa-onnx y reconocimiento español..."
   bash scripts/prepare-aion-voice.sh
 fi
-for lib in libonnxruntime.so libsherpa-onnx-c-api.so libsherpa-onnx-cxx-api.so libsherpa-onnx-jni.so; do
+for lib in libonnxruntime.so libsherpa-onnx-jni.so; do
   test -s "$SHERPA_DIR/arm64-v8a/$lib" || { echo "Falta sherpa ARM64: $lib"; exit 1; }
 done
 test -s "$SHERPA_DIR/classes.jar" || { echo "Falta sherpa-onnx classes.jar"; exit 1; }
