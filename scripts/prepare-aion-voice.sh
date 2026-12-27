@@ -74,4 +74,5 @@ for f in encoder_model.ort decoder_model_merged.ort tokens.txt; do
 done
 rm -rf "$TMP"
 echo "Motor sherpa-onnx preparado para ARM64."
-echo "Reconocimiento español preparado en models/aion-voice/."\necho "Síntesis local AION VOICE preparada en models/aion-tts/."
+echo "Reconocimiento español preparado en models/aion-voice/."
+echo "Síntesis local AION VOICE preparada en models/aion-tts/."
