@@ -61,7 +61,7 @@ if [ -s "$VOICE_DIR/LICENSE" ]; then cp "$VOICE_DIR/LICENSE" "$STAGE/assets/aion
 
 echo "[4/7] Incluyendo únicamente bibliotecas ARM64..."
 cp "$LIB_ROOT/$ABI/"*.so "$STAGE/lib/$ABI/"
-cp "$SHERPA_DIR/$ABI/"*.so "$STAGE/lib/$ABI/"
+cp -n "$SHERPA_DIR/$ABI/"*.so "$STAGE/lib/$ABI/"
 if command -v llvm-strip >/dev/null 2>&1; then
   for f in "$STAGE/lib/$ABI/"*.so; do llvm-strip --strip-debug "$f"; done
 fi
