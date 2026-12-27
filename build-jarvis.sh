@@ -71,6 +71,11 @@ else
 fi
 mkdir -p "$ASSET_STAGE/aion-voice"
 cp "$VOICE_DIR/encoder_model.ort" "$VOICE_DIR/decoder_model_merged.ort" "$VOICE_DIR/tokens.txt" "$ASSET_STAGE/aion-voice/"
+if [ ! -s "$ROOT/models/aion-tts/es_AR-daniela-high.onnx" ] || [ ! -s "$ROOT/models/aion-tts/tokens.txt" ] || [ ! -d "$ROOT/models/aion-tts/espeak-ng-data" ]; then
+  echo "Falta el modelo de síntesis AION VOICE. Ejecuta scripts/prepare-aion-voice.sh." >&2; exit 1
+fi
+mkdir -p "$ASSET_STAGE/aion-tts"
+cp -R "$ROOT/models/aion-tts/." "$ASSET_STAGE/aion-tts/"
 if [ -s "$VOICE_DIR/LICENSE" ]; then cp "$VOICE_DIR/LICENSE" "$ASSET_STAGE/aion-voice/"; fi
 aapt2 link -o "$OUT/jarvis-base-fresh.apk" --manifest android/AndroidManifest.xml -I "$SDK" -A "$ASSET_STAGE"
 cp "$OUT/jarvis-base-fresh.apk" "$OUT/jarvis-unsealed.apk"
@@ -99,6 +104,8 @@ grep -Fqx 'lib/arm64-v8a/libonnxruntime.so' "$OUT/jarvis-entries.txt" || { echo 
 grep -Fqx 'assets/aion-voice/encoder_model.ort' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin encoder español"; exit 1; }
 grep -Fqx 'assets/aion-voice/decoder_model_merged.ort' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin decoder español"; exit 1; }
 grep -Fqx 'assets/aion-voice/tokens.txt' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin tokens ASR"; exit 1; }
+grep -Fqx 'assets/aion-tts/es_AR-daniela-high.onnx' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin modelo AION VOICE"; exit 1; }
+grep -Fqx 'assets/aion-tts/tokens.txt' "$OUT/jarvis-entries.txt" || { echo "Error: APK sin tokens TTS"; exit 1; }
 if grep -Eq '^lib/armeabi-v7a/' "$OUT/jarvis-entries.txt"; then
   echo "Error: se detectaron bibliotecas ARM32 en el APK." >&2; exit 1
 fi
