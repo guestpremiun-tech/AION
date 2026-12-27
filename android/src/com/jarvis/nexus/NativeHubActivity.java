@@ -197,19 +197,36 @@ public final class NativeHubActivity extends Activity {
         button(box,"CONFIGURAR VOZ DE RESPUESTA",()->startIntent(new Intent("com.android.settings.TTS_SETTINGS")));
     }
 
+    private void releaseQwenForVoice(final Runnable action){
+        if(!qwenLoaded){action.run();return;}
+        inferenceQueue.execute(()->{
+            try{MainActivity.nativeUnloadModel();}catch(Throwable ignored){}
+            qwenLoaded=false;
+            runOnUiThread(action);
+        });
+    }
+
     private void listenLocalOnce(){
         if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},VOICE_REQUEST);return;
         }
         stopService(new Intent(this,WakeService.class));
-        if(localSpeechEngine==null)localSpeechEngine=new AionSpeechEngine(this);
-        toast("Cargando motor local español...");
-        localSpeechEngine.listenOnce(new AionSpeechEngine.Listener(){
-            @Override public void onReady(){runOnUiThread(()->toast("Habla ahora. El audio se procesa en el dispositivo."));}
-            @Override public void onResult(String spoken){runOnUiThread(()->showVoiceResult(spoken));}
-            @Override public void onWake(){}
-            @Override public void onCommand(String spoken){runOnUiThread(()->showVoiceResult(spoken));}
-            @Override public void onError(String detail){runOnUiThread(()->toast(detail));}
+        releaseQwenForVoice(()->{
+            if(localSpeechEngine==null)localSpeechEngine=new AionSpeechEngine(this);
+            toast("Cargando motor local español...");
+            localSpeechEngine.listenOnce(new AionSpeechEngine.Listener(){
+                @Override public void onReady(){runOnUiThread(()->toast("Habla ahora. El audio se procesa en el dispositivo."));}
+                @Override public void onResult(String spoken){runOnUiThread(()->{
+                    showVoiceResult(spoken);
+                    if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
+                });}
+                @Override public void onWake(){}
+                @Override public void onCommand(String spoken){onResult(spoken);}
+                @Override public void onError(String detail){runOnUiThread(()->{
+                    toast(detail);
+                    if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
+                });}
+            });
         });
     }
 
@@ -226,14 +243,15 @@ public final class NativeHubActivity extends Activity {
         if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},WAKE_PERMISSION_REQUEST);return;
         }
-        if(localSpeechEngine!=null)localSpeechEngine.stop();
-        Intent service=new Intent(this,WakeService.class);
-        try{
-            if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
-            toast("Escucha local AION activada. Di «AION» y luego tu orden.");
-        }catch(Exception error){toast("Android no permitió iniciar la escucha continua.");}
+        if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
+        releaseQwenForVoice(()->{
+            Intent service=new Intent(this,WakeService.class);
+            try{
+                if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
+                toast("Escucha local AION activada. Di «AION» y luego tu orden.");
+            }catch(Exception error){toast("Android no permitió iniciar la escucha continua.");}
+        });
     }
-
     private void stopWakeListening(){
         stopService(new Intent(this,WakeService.class));
         toast("Escucha continua detenida.");
@@ -472,6 +490,8 @@ public final class NativeHubActivity extends Activity {
         if(chatLog!=null)chatLog.setText(nativeTranscript.toString());
     }
     private void nativeChatModule() {
+        stopWakeListening();
+        if(localSpeechEngine!=null){localSpeechEngine.release();localSpeechEngine=null;}
         LinearLayout box=module("CHAT NATIVO / AION");
         box.addView(text("Qwen local primero. Si no está disponible, AION intenta Gemini y OpenAI a través del servidor Termux.",13,WHITE));
         ScrollView scroller=new ScrollView(this);
